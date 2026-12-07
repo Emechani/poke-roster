@@ -36,7 +36,7 @@
   <!-- 로딩 오버레이 -->
   <div id="loadingOverlay" class="hidden fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3">
     <div class="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-    <p id="loadingText" class="text-sm font-bold text-white">세이브 파일 분석 및 PokéAPI 연동 중...</p>
+    <p id="loadingText" class="text-sm font-bold text-white">세이브 파일 분석 중...</p>
   </div>
 
   <!-- 상단 헤더 -->
@@ -125,7 +125,7 @@
     </div>
   </div>
 
-  <!-- 포켓몬 개별 추가/수정 모달 (PokéAPI 기술 검색 포함) -->
+  <!-- 포켓몬 개별 추가/수정 모달 -->
   <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-[#111a2e] border border-slate-700 rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden my-8">
       <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
@@ -229,7 +229,7 @@
   <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl"></div>
 
   <script>
-    const STORAGE_KEY = 'poke_roster_v3';
+    const STORAGE_KEY = 'poke_roster_v4';
     const MOVE_CACHE_KEY = 'poke_move_ko_cache_v1';
     const SPECIES_CACHE_KEY = 'poke_species_ko_cache_v1';
     let currentTab = 'all';
@@ -237,6 +237,23 @@
 
     let moveKoCache = JSON.parse(localStorage.getItem(MOVE_CACHE_KEY) || '{}');
     let speciesKoCache = JSON.parse(localStorage.getItem(SPECIES_CACHE_KEY) || '{}');
+
+    // 포켓 매니저 전용 구세대/커스텀 특성 보정 테이블 (도감번호: [ab 0, ab 1, ab 2])
+    const PM_ABILITY_OVERRIDES = {
+      94: ['저주받은바디', '부유'], // 팬텀
+    };
+
+    // Showdown 도구 ID 한글 변환
+    const ITEM_KO = {
+      focussash: '기합의띠', leftovers: '먹다남은음식', lifeorb: '생명의구슬',
+      choicescarf: '구애스카프', choicespecs: '구애안경', choiceband: '구애머리띠',
+      heavydutyboots: '통굽부츠', rockyhelmet: '울퉁불퉁멧', sitrusberry: '자뭉열매',
+      eviolite: '진화의휘석', assaultvest: '돌격조끼', lightball: '전기구슬',
+      whiteherb: '하얀허브', weaknesspolicy: '약점보험', mentalherb: '멘탈허브',
+      toxicorb: '맹독구슬', flameorb: '화염구슬', quickclaw: '선제공격손톱',
+      oranberry: '오랭열매', chestoberry: '유루열매', liechiberry: '치리열매',
+      lightclay: '빛의점토', punchingglove: '펀치글러브'
+    };
 
     const TYPE_KO = {
       normal: '노말', fire: '불꽃', water: '물', electric: '전기', grass: '풀', ice: '얼음',
@@ -267,43 +284,19 @@
     const DEFAULT_ROSTER = [
       {
         id: 'p1', dexId: 8, name: '어니부기', types: ['물'], tier: 1, inEntry: true,
-        level: 16, ovr: 96, stars: 4, ability: '급류', nature: '조심 (특공↑ 공격↓)', item: '없음',
+        level: 20, ovr: 96, stars: 4, ability: '급류', nature: '조심 (특공↑ 공격↓)', item: '없음',
         moves: ['해수스파우팅', '냉동빔', '방어', '파도타기'],
         stats: { hp: 138, atk: 82, def: 100, spa: 84, spd: 96, spe: 74 },
-        ev: 54, iv: 158, season: '1시즌(성장기)', cond: 100,
-        memo: 'HP252/특공252 딜탱 · 거북왕(숙련 36)'
+        ev: 87, iv: 158, season: '1시즌', cond: 100,
+        memo: '계획: HP252/특공252'
       },
       {
         id: 'p2', dexId: 94, name: '팬텀', types: ['고스트', '독'], tier: 1, inEntry: true,
-        level: 37, ovr: 117, stars: 3.5, ability: '저주받은바디', nature: '의젓 (특공↑ 방어↓)', item: '없음',
+        level: 40, ovr: 117, stars: 3, ability: '부유', nature: '의젓 (특공↑ 방어↓)', item: '없음',
         moves: ['섀도볼', '오물웨이브', '에너지볼', '나쁜음모'],
         stats: { hp: 128, atk: 109, def: 76, spa: 148, spd: 90, spe: 152 },
-        ev: 447, iv: 128, season: '6시즌(성장기)', cond: 86,
-        memo: '특공252/스피드252 메인 에이스'
-      },
-      {
-        id: 'p3', dexId: 12, name: '버터플', types: ['벌레', '비행'], tier: 1, inEntry: true,
-        level: 25, ovr: 94, stars: 3.5, ability: '복안', nature: '겁쟁이 (스피드↑ 공격↓)', item: '없음',
-        moves: ['벌레의야단법석', '나비춤', '에어슬래시', '수면가루'],
-        stats: { hp: 151, atk: 62, def: 66, spa: 103, spd: 95, spe: 87 },
-        ev: 186, iv: 127, season: '3시즌(성장기)', cond: 66,
-        memo: '특공252/스피드252 · 복안 수면가루'
-      },
-      {
-        id: 'p4', dexId: 104, name: '탕구리', types: ['땅'], tier: 1, inEntry: true,
-        level: 22, ovr: 80, stars: 3.5, ability: '피뢰침', nature: '고집 (공격↑ 특공↓)', item: '없음',
-        moves: ['지진', '스텔스록', '깨뜨리다', '스톤샤워'],
-        stats: { hp: 132, atk: 67, def: 111, spa: 54, spd: 66, spe: 50 },
-        ev: 95, iv: 131, season: '2시즌(성장기)', cond: 66,
-        memo: 'HP252/공격252 · 텅구리(숙련 28)'
-      },
-      {
-        id: 'p5', dexId: 1, name: '이상해씨', types: ['풀', '독'], tier: 1, inEntry: true,
-        level: 12, ovr: 74, stars: 1, ability: '심록', nature: '건방 (특방↑ 스피드↓)', item: '없음',
-        moves: ['기가드레인', '오물폭탄', '씨뿌리기', '광합성'],
-        stats: { hp: 124, atk: 58, def: 57, spa: 75, spd: 72, spe: 58 },
-        ev: 131, iv: 51, season: '2시즌(성장기)', cond: 100,
-        memo: 'HP252/특공252 딜탱 · 이상해풀(숙련 16)'
+        ev: 474, iv: 128, season: '6시즌', cond: 78,
+        memo: '계획: 특공252/스피드252'
       }
     ];
 
@@ -322,9 +315,8 @@
     }
 
     function setLoading(show, text = '') {
-      const el = document.getElementById('loadingOverlay');
       document.getElementById('loadingText').textContent = text;
-      el.classList.toggle('hidden', !show);
+      document.getElementById('loadingOverlay').classList.toggle('hidden', !show);
     }
 
     function showToast(msg) {
@@ -334,7 +326,6 @@
       setTimeout(() => t.classList.add('hidden'), 2600);
     }
 
-    // === PokéAPI 헬퍼 함수 ===
     async function fetchKoName(url, cacheObj, cacheKey, fallback) {
       if (cacheObj[url]) return cacheObj[url];
       try {
@@ -350,7 +341,7 @@
       }
     }
 
-    // === 1. 포켓 매니저 세이브 파일(.json) 자동 불러오기 ===
+    // === 1. 포켓 매니저 세이브 파일(.json) 불러오기 ===
     async function importPokeManagerSave(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -358,8 +349,7 @@
 
       setLoading(true, '세이브 파일 읽는 중...');
       try {
-        const text = await file.text();
-        const save = JSON.parse(text);
+        const save = JSON.parse(await file.text());
         if (save.pid === undefined || !Array.isArray(save.trainers)) {
           throw new Error('포켓 매니저 세이브 파일 형식이 아닙니다.');
         }
@@ -380,31 +370,33 @@
           const pokeRes = await fetch(`https://pokeapi.co/api/v2/pokemon/${dexId}`);
           const pokeData = await pokeRes.json();
 
-          // 한글 이름
           const koName = await fetchKoName(pokeData.species.url, speciesKoCache, SPECIES_CACHE_KEY, pokeData.name);
-
-          // 타입
           const types = (pokeData.types || []).map(t => TYPE_KO[t.type.name] || t.type.name);
 
-          // 특성
+          // 특성 변환 (포켓 매니저 커스텀 보정 테이블 우선 적용)
           const abIdx = typeof m.ab === 'number' ? m.ab : 0;
-          const abEntry = pokeData.abilities[abIdx] || pokeData.abilities[0];
-          const ability = abEntry ? await fetchKoName(abEntry.ability.url, speciesKoCache, SPECIES_CACHE_KEY, abEntry.ability.name) : '-';
+          let ability = '-';
+          if (PM_ABILITY_OVERRIDES[dexId] && PM_ABILITY_OVERRIDES[dexId][abIdx]) {
+            ability = PM_ABILITY_OVERRIDES[dexId][abIdx];
+          } else {
+            const abEntry = pokeData.abilities[abIdx] || pokeData.abilities[0];
+            if (abEntry) {
+              ability = await fetchKoName(abEntry.ability.url, speciesKoCache, SPECIES_CACHE_KEY, abEntry.ability.name);
+            }
+          }
 
-          // 기술 4개 매칭 (하이픈 제거 매칭)
-          const rawMoves = m.mv || [];
+          // 기술 4개 매칭
           const movesKo = [];
-          for (const slug of rawMoves) {
+          for (const slug of (m.mv || [])) {
             const matched = (pokeData.moves || []).find(mv => mv.move.name.replace(/-/g, '') === slug.toLowerCase());
             if (matched) {
-              const koMove = await fetchKoName(matched.move.url, moveKoCache, MOVE_CACHE_KEY, matched.move.name);
-              movesKo.push(koMove);
+              movesKo.push(await fetchKoName(matched.move.url, moveKoCache, MOVE_CACHE_KEY, matched.move.name));
             } else {
               movesKo.push(slug);
             }
           }
 
-          // 스탯 계산 (실전 Lv.50 기준 근사치)
+          // 스탯 계산 (Lv.50 근사)
           const bs = {};
           pokeData.stats.forEach(s => { bs[s.stat.name] = s.base_stat; });
           const iv = m.iv || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
@@ -425,14 +417,10 @@
           const evSum = (ev.hp||0)+(ev.atk||0)+(ev.def||0)+(ev.spa||0)+(ev.spd||0)+(ev.spe||0);
           const ovr = Math.round((stats.hp + stats.atk + stats.def + stats.spa + stats.spd + stats.spe) / 6);
 
-          // 노력치 계획 메모 자동 생성
           let planMemo = '';
           if (m.plan) {
             const labels = { hp: 'HP', atk: '공격', def: '방어', spa: '특공', spd: '특방', spe: '스피드' };
-            planMemo = Object.entries(m.plan)
-              .filter(([, v]) => v >= 100)
-              .map(([k, v]) => `${labels[k]}${v}`)
-              .join('/');
+            planMemo = Object.entries(m.plan).filter(([, v]) => v >= 100).map(([k, v]) => `${labels[k]}${v}`).join('/');
           }
 
           newRoster.push({
@@ -447,7 +435,7 @@
             stars: m.stars || 3,
             ability,
             nature: NATURE_KO[m.nat] || m.nat || '보정 없음',
-            item: m.item || '없음',
+            item: m.item ? (ITEM_KO[m.item.toLowerCase()] || m.item) : '없음',
             moves: movesKo,
             stats,
             ev: evSum,
@@ -461,7 +449,7 @@
         roster = newRoster;
         persist();
         render();
-        showToast(`세이브 파일에서 ${newRoster.length}마리를 자동으로 불러왔습니다!`);
+        showToast(`세이브 파일에서 ${newRoster.length}마리를 불러왔습니다!`);
       } catch (err) {
         showToast(err.message || '세이브 파일 처리 중 오류가 발생했습니다.');
       } finally {
@@ -469,13 +457,10 @@
       }
     }
 
-    // === 2. PokéAPI 기술풀 검색 & 클릭 등록 ===
+    // === 2. PokéAPI 기술풀 검색 ===
     async function loadPokeAPIMoves() {
       const dexId = Number(document.getElementById('f-dex').value);
-      if (!dexId) {
-        showToast('도감번호를 먼저 입력해 주세요! (예: 팬텀 94, 거북왕 9)');
-        return;
-      }
+      if (!dexId) return showToast('도감번호를 먼저 입력해 주세요! (예: 팬텀 94, 거북왕 9)');
 
       const box = document.getElementById('movePickerBox');
       const status = document.getElementById('movePoolStatus');
@@ -489,7 +474,6 @@
         if (!res.ok) throw new Error('도감번호를 찾을 수 없습니다.');
         const data = await res.json();
 
-        // 스칼렛·바이올렛(scarlet-violet) 기준 우선 필터링, 없으면 전체 기술
         let svMoves = data.moves.filter(m =>
           m.version_group_details.some(v => v.version_group.name === 'scarlet-violet')
         );
@@ -504,7 +488,6 @@
 
         filterMovePool();
 
-        // 캐시되지 않은 기술 한글명 백그라운드 배치 로딩
         const missing = currentMovePool.filter(m => !m.ko);
         const BATCH = 15;
         for (let i = 0; i < missing.length; i += BATCH) {
@@ -553,10 +536,7 @@
       if (list.includes(moveName)) {
         list = list.filter(x => x !== moveName);
       } else {
-        if (list.length >= 4) {
-          showToast('기술은 최대 4개까지 선택할 수 있습니다. 기존 기술을 먼저 해제하세요.');
-          return;
-        }
+        if (list.length >= 4) return showToast('기술은 최대 4개까지 선택할 수 있습니다.');
         list.push(moveName);
       }
       input.value = list.join(', ');
@@ -744,7 +724,7 @@
         stats: { hp, atk, def, spa, spd, spe },
         ev: Number((line.match(/노력\s*(\d+)/) || [])[1] || 0),
         iv: Number((line.match(/개체\s*(\d+)/) || [])[1] || 0),
-        season: (line.match(/(\d+시즌(?:\([^)]+\))?)/) || [])[1] || '1시즌(성장기)',
+        season: (line.match(/(\d+시즌(?:\([^)]+\))?)/) || [])[1] || '1시즌',
         cond: Number((line.match(/컨디션\s*(\d+)/) || [])[1] || 100),
         memo: getField('메모') === '-' ? '' : getField('메모')
       };
@@ -858,7 +838,7 @@
         ability: document.getElementById('f-ability').value.trim(),
         nature: document.getElementById('f-nature').value.trim(),
         item: document.getElementById('f-item').value.trim() || '없음',
-        season: document.getElementById('f-season').value.trim() || '1시즌(성장기)',
+        season: document.getElementById('f-season').value.trim() || '1시즌',
         stats: {
           hp: Number(document.getElementById('f-hp').value) || 0,
           atk: Number(document.getElementById('f-atk').value) || 0,
