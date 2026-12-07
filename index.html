@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>포켓몬 로스터 매니저 - 1군·2군·엔트리 관리</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            gameBg: '#0a0f1f',
+            gamePanel: '#111936',
+            gameCard: '#162044',
+            gameBorder: '#2a396b',
+            gameRed: '#e61e43',
+            gameGold: '#e6b84c',
+            gameKhaki: '#b8b08d',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0a0f1f;
+      color: #e8edf8;
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+    }
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a0f1f;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2a396b;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3d5296;
+    }
+    /* 스크린샷 모드 시 편집 UI 숨김 */
+    body.screenshot-mode .edit-only {
+      display: none !important;
+    }
+    body.screenshot-mode .screenshot-exit-btn {
+      display: flex !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- 상단 게임 스타일 로스터 헤더 -->
+  <header class="sticky top-0 z-30 bg-[#0d142b]/95 backdrop-blur border-b border-gameBorder shadow-lg">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- 좌측: 게임 스타일 로스터 뱃지 + 실시간 현황 -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-4">
+        <div class="bg-gameRed text-white font-black text-sm sm:text-base px-3.5 py-1.5 rounded-md tracking-tight shadow">
+          로스터
+        </div>
+        <div id="headerStats" class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-slate-300 font-medium">
+          <!-- JS로 실시간 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 우측: 핵심 액션 버튼 (스크린샷 모드 시 숨김) -->
+      <div class="edit-only flex flex-wrap items-center gap-2">
+        <button onclick="openModal()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg transition shadow cursor-pointer flex items-center gap-1.5">
+          <span>＋</span> 포켓몬 추가
+        </button>
+        <button onclick="toggleScreenshotMode()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg transition shadow cursor-pointer flex items-center gap-1.5" title="편집 버튼을 숨겨 깔끔하게 스크린샷을 찍습니다">
+          📷 스크린샷 모드
+        </button>
+        <button onclick="copyForAI()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm px-3 py-2 rounded-lg transition shadow cursor-pointer" title="현재 로스터를 AI 질문용 텍스트로 복사합니다">
+          📋 AI용 복사
+        </button>
+        <button onclick="exportJSON()" class="bg-slate-700 hover:bg-slate-600 text-slate-100 font-semibold text-xs sm:text-sm px-3 py-2 rounded-lg transition cursor-pointer" title="데이터를 JSON 파일로 저장">
+          💾 저장
+        </button>
+        <label class="bg-slate-700 hover:bg-slate-600 text-slate-100 font-semibold text-xs sm:text-sm px-3 py-2 rounded-lg transition cursor-pointer" title="저장된 JSON 파일 불러오기">
+          📂 불러오기
+          <input type="file" id="jsonFileInput" accept=".json" class="hidden" onchange="importJSON(event)" />
+        </label>
+      </div>
+    </div>
+
+    <!-- 탭 및 보기 옵션 바 (스크린샷 모드 시 숨김) -->
+    <div class="edit-only bg-[#0f1730] border-t border-gameBorder/70">
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-3">
+        <!-- 뷰 전환 탭 -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="setTab('all')" id="tab-all" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer">
+            전체 한눈에 보기 (엔트리+1군+2군)
+          </button>
+          <button onclick="setTab('entry')" id="tab-entry" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer">
+            엔트리 전용 (6)
+          </button>
+          <button onclick="setTab('first')" id="tab-first" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer">
+            1군 명단 (10)
+          </button>
+          <button onclick="setTab('second')" id="tab-second" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer">
+            2군 명단 (20)
+          </button>
+        </div>
+
+        <!-- 표시 옵션 -->
+        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+          <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" id="toggleCompact" class="accent-amber-400 w-4 h-4 rounded" onchange="renderApp()" />
+            <span>초압축 카드 (한 화면 캡처용)</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" id="toggleEmptySlots" class="accent-amber-400 w-4 h-4 rounded" checked onchange="renderApp()" />
+            <span>빈 슬롯 표시 (10/20칸 확인)</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 영역 -->
+  <main id="appContainer" class="max-w-[1600px] mx-auto px-3 sm:px-5 py-5 space-y-6">
+    <!-- JS로 동적 렌더링 -->
+  </main>
+
+  <!-- 스크린샷 모드 해제 플로팅 버튼 -->
+  <button onclick="toggleScreenshotMode()" class="screenshot-exit-btn hidden fixed bottom-5 right-5 z-50 bg-gameRed hover:bg-rose-500 text-white font-bold px-4 py-2.5 rounded-full shadow-2xl items-center gap-2 cursor-pointer border border-white/20">
+    ✕ 스크린샷 모드 종료
+  </button>
+
+  <!-- 포켓몬 추가/수정 모달 -->
+  <div id="pokemonModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-gamePanel border border-gameBorder rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto">
+      <!-- 모달 헤더 -->
+      <div class="flex items-center justify-between px-5 py-3.5 bg-[#0d142b] border-b border-gameBorder">
+        <h2 id="modalTitle" class="text-base sm:text-lg font-extrabold text-white">포켓몬 추가</h2>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2 cursor-pointer">✕</button>
+      </div>
+
+      <!-- 모달 폼 -->
+      <form id="pokemonForm" onsubmit="savePokemon(event)" class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        <input type="hidden" id="pokeId" />
+
+        <!-- 1. 기본 정보 & 소속 -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="col-span-2">
+            <label class="block text-xs text-slate-400 mb-1">포켓몬 이름 *</label>
+            <input type="text" id="fName" required placeholder="예: 팬텀" class="w-full bg-gameBg border border-gameBorder rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">성별</label>
+            <select id="fGender" class="w-full bg-gameBg border border-gameBorder rounded-lg px-2.5 py-2 text-sm text-white">
+              <option value="♂">♂ (수컷)</option>
+              <option value="♀">♀ (암컷)</option>
+              <option value="-">무성</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">소속</label>
+            <select id="fDivision" class="w-full bg-gameBg border border-gameBorder rounded-lg px-2.5 py-2 text-sm text-white">
+              <option value="1군">1군 (최대 10)</option>
+              <option value="2군">2군 (최대 20)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">타입 1</label>
+            <select id="fType1" class="w-full bg-gameBg border border-gameBorder rounded-lg px-2.5 py-2 text-sm text-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">타입 2</label>
+            <select id="fType2" class="w-full bg-gameBg border border-gameBorder rounded-lg px-2.5 py-2 text-sm text-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">숙련 (레벨)</label>
+            <input type="number" id="fLevel" value="1" min="1" max="100" class="w-full bg-gameBg border border-gameBorder rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">OVR</label>
+            <input type="number" id="fOvr" value="80" min="1" max="999" class="w-full bg-gameBg border border-gameBorder rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+
+        <!-- 체크박스 플래그 -->
+        <div class="flex flex-wrap gap-4 bg-gameBg/60 border border-gameBorder/60 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="fEntry" class="accent-amber-400 w-4 h-4" />
+            <span class="font-bold text-amber-300">엔트리 등록 (최대 6)</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="fHomegrown" class="accent-emerald-400 w-4 h-4" />
+            <span class="text-emerald-300">🏠 홈그로운</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="fGrowthEx" class="accent-sky-400 w-4 h-4" />
+            <span class="text-sky-300">성장기 예외</span>
+          </label>
+        </div>
+
+        <!-- 2. 능력치 6종 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">능력치 (HP / 공격 / 방어 / 특공 / 특방 / 스피드)</label>
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            <div>
+              <span class="text-[11px] text-slate-400">HP</span>
+              <input type="number" id="fHp" value="100" class="w-full bg-gameBg border border-gameBorder rounded-lg px-2 py-1.5 text-sm text-white text-center" />
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-400">공격</span>
+              <input type="number" id="fAtk" value="80" class="w-full bg-gameBg border border-gameBorder rounded-lg px-2 py-1.5 text-sm text-white text-center" />
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-400">방어</span>
+              <input type="number" id="fDef" value="80" class="w-full bg-gameBg border border-gameBorder rounded-lg px-2 py-1.5 text-sm text-white text-center" />
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-400">특공</span>
+              <input type="number" id="fSpa" value="80" class="w-full bg-gameBg border border-gameBorder rounded-lg px-2 py-1.5 text-sm text-white text-center" />
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-400">특방</span>
+              <input type="number" id="fSpd" value="80" class="w-full bg-gameBg border border-gameBorder rounded-lg px-2 py-1.5 text-sm text-white text-center" />
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-400">스피드</span>
+              <input type="number" id="fSpe" value="80" class="w-full bg-gameBg border border-gameBorder rounded-lg px-2 py-1.5 text-sm text-white text-center" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. 특성 / 성격 / 지닌 물건 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">특성</label>
+            <input type="text" id="fAbility" placeholder="예: 복안" class="w-full bg-gameBg border border-gameBorder rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">성격</label>
+            <select id="fNature" class="w-full bg-gameBg border border-gameBorder rounded-lg px-2.5 py-2 text-sm text-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">지닌 물건</label>
+            <input type="text" id="fItem" placeholder="없음" class="w-full bg-gameBg border border-gameBorder rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+
+        <!-- 4. 기술 4개 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">보유 기술 (4개)</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <input type="text" id="fMove1" placeholder="기술 1" class="bg-gameBg border border-gameBorder rounded-lg px-2.5 py-1.5 text-sm text-white" />
+            <input type="text" id="fMove2" placeholder="기술 2" class="bg-gameBg border border-gameBorder rounded-lg px-2.5 py-1.5 text-sm text-white" />
+            <input type="text" id="fMove3" placeholder="기술 3" class="bg-gameBg border border-gameBorder rounded-lg px-2.5 py-1.5 text-sm text-white" />
+            <input type="text" id="fMove4" placeholder="기술 4" class="bg-gameBg border border-gameBorder rounded-lg px-2.5 py-1.5 text-sm text-white" />
+          </div>
+        </div>
+
+        <!-- 5. 성장 / 개체 / 노력치 / 컨디션 -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">별점 (개체)</label>
+            <input type="number" step="0.5" min="0.5" max="5" id="fStars" value="3.5" class="w-full bg-gameBg border border-gameBorder rounded-lg px-2 py-1.5 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">개체값 (/186)</label>
+            <input type="number" min="0" max="186" id="fIv" value="130" class="w-full bg-gameBg border border-gameBorder rounded-lg px-2 py-1.5 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">노력치 (/510)</label>
+            <input type="number" min="0" max="510" id="fEv" value="0" class="w-full bg-gameBg border border-gameBorder rounded-lg px-2 py-1.5 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">활동 시즌 (/10)</label>
+            <input type="number" min="1" max="15" id="fSeason" value="1" class="w-full bg-gameBg border border-gameBorder rounded-lg px-2 py-1.5 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">컨디션</label>
+            <input type="number" min="0" max="100" id="fCondition" value="100" class="w-full bg-gameBg border border-gameBorder rounded-lg px-2 py-1.5 text-sm text-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">성장 단계</label>
+            <select id="fStage" class="w-full bg-gameBg border border-gameBorder rounded-lg px-2.5 py-2 text-sm text-white">
+              <option value="성장기">성장기</option>
+              <option value="전성기">전성기</option>
+              <option value="하락기">하락기</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs text-slate-400 mb-1">메모 / 육성 계획 (선택)</label>
+            <input type="text" id="fMemo" placeholder="예: HP252 특공252 딜탱, 숙련 28 텅구리 진화" class="w-full bg-gameBg border border-gameBorder rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+
+        <!-- 모달 푸터 -->
+        <div class="flex justify-end gap-2 pt-3 border-t border-gameBorder">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm font-semibold text-slate-200 cursor-pointer">
+            취소
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-sm font-extrabold text-slate-950 cursor-pointer shadow">
+            저장하기
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 삭제 확인 커스텀 모달 -->
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-gamePanel border border-gameBorder rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h3 class="text-base font-bold text-white">포켓몬 삭제</h3>
+      <p id="deleteModalText" class="text-sm text-slate-300">정말 이 포켓몬을 로스터에서 삭제할까요?</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeDeleteModal()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm font-semibold cursor-pointer">취소</button>
+        <button id="confirmDeleteBtn" class="px-4 py-2 rounded-lg bg-gameRed hover:bg-rose-500 text-white text-sm font-bold cursor-pointer">삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 border border-amber-400/60 text-white px-4 py-2.5 rounded-xl shadow-2xl text-sm font-semibold">
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 상수 데이터 (포켓몬 타입 색상 및 25가지 성격 목록)
+    // =========================================================================
+    const TYPE_COLORS = {
+      '없음': 'bg-slate-700 text-slate-300',
+      '노말': 'bg-[#9fa19f] text-slate-950',
+      '불꽃': 'bg-[#e62829] text-white',
+      '물': 'bg-[#2980ef] text-white',
+      '풀': 'bg-[#3fa129] text-white',
+      '전기': 'bg-[#fac000] text-slate-950',
+      '얼음': 'bg-[#3dcef3] text-slate-950',
+      '격투': 'bg-[#ff8000] text-white',
+      '독': 'bg-[#9141cb] text-white',
+      '땅': 'bg-[#915121] text-white',
+      '비행': 'bg-[#81b9ef] text-slate-950',
+      '에스퍼': 'bg-[#ef4179] text-white',
+      '벌레': 'bg-[#91a119] text-white',
+      '바위': 'bg-[#afa981] text-slate-950',
+      '고스트': 'bg-[#704170] text-white',
+      '드래곤': 'bg-[#5060e1] text-white',
+      '악': 'bg-[#624d4e] text-white',
+      '강철': 'bg-[#60a1b8] text-slate-950',
+      '페어리': 'bg-[#ef70ef] text-slate-950'
+    };
+
+    const NATURES = [
+      '고집 (공격↑ 특공↓)', '명랑 (스피드↑ 특공↓)', '조심 (특공↑ 공격↓)', '겁쟁이 (스피드↑ 공격↓)',
+      '장난꾸러기 (방어↑ 특공↓)', '신중 (특방↑ 특공↓)', '대담 (방어↑ 공격↓)', '차분 (특방↑ 공격↓)',
+      '용감 (공격↑ 스피드↓)', '냉정 (특공↑ 스피드↓)', '무사태평 (방어↑ 스피드↓)', '건방 (특방↑ 스피드↓)',
+      '외로움 (공격↑ 방어↓)', '개구쟁이 (공격↑ 특방↓)', '의젓 (특공↑ 방어↓)', '덜렁 (특공↑ 특방↓)',
+      '성급 (스피드↑ 방어↓)', '천진난만 (스피드↑ 특방↓)', '촐랑 (방어↑ 특방↓)', '얌전 (특방↑ 방어↓)',
+      '변덕 (보정 없음)', '노력 (보정 없음)', '온순 (보정 없음)', '수줍음 (보정 없음)', '성실 (보정 없음)'
+    ];
+
+    const MAX_ENTRY = 6;
+    const MAX_FIRST = 10;
+    const MAX_SECOND = 20;
+
+    // =========================================================================
+    // 2. 초기 로스터 상태 (사용자의 현재 최신 4마리 반영)
+    // =========================================================================
+    let roster = [
+      {
+        id: 'p1',
+        name: '꼬부기',
+        gender: '♂',
+        division: '1군',
+        entry: true,
+        homegrown: true,
+        growthEx: true,
+        type1: '물',
+        type2: '없음',
+        level: 15,
+        ovr: 80,
+        stars: 4.0,
+        stats: { hp: 123, atk: 67, def: 85, spa: 68, spd: 80, spe: 59 },
+        ability: '급류',
+        nature: '조심 (특공↑ 공격↓)',
+        item: '없음',
+        moves: ['해수스파우팅', '냉동빔', '방어', '파도타기'],
+        ev: 49,
+        iv: 158,
+        season: 1,
+        stage: '성장기',
+        condition: 66,
+        memo: 'HP252/특공252 딜탱 · 어니부기(숙련 16)'
+      },
+      {
+        id: 'p2',
+        name: '팬텀',
+        gender: '♀',
+        division: '1군',
+        entry: true,
+        homegrown: true,
+        growthEx: true,
+        type1: '고스트',
+        type2: '독',
+        level: 37,
+        ovr: 117,
+        stars: 3.5,
+        stats: { hp: 128, atk: 109, def: 76, spa: 148, spd: 90, spe: 152 },
+        ability: '저주받은바디',
+        nature: '의젓 (특공↑ 방어↓)',
+        item: '없음',
+        moves: ['섀도볼', '오물웨이브', '에너지볼', '나쁜음모'],
+        ev: 447,
+        iv: 128,
+        season: 6,
+        stage: '성장기',
+        condition: 86,
+        memo: '특공252/스피드252 메인 에이스'
+      },
+      {
+        id: 'p3',
+        name: '버터플',
+        gender: '♂',
+        division: '1군',
+        entry: true,
+        homegrown: true,
+        growthEx: true,
+        type1: '벌레',
+        type2: '비행',
+        level: 25,
+        ovr: 94,
+        stars: 3.5,
+        stats: { hp: 151, atk: 62, def: 66, spa: 103, spd: 95, spe: 87 },
+        ability: '복안',
+        nature: '겁쟁이 (스피드↑ 공격↓)',
+        item: '없음',
+        moves: ['벌레의야단법석', '나비춤', '에어슬래시', '수면가루'],
+        ev: 186,
+        iv: 127,
+        season: 3,
+        stage: '성장기',
+        condition: 66,
+        memo: '특공252/스피드252 · 복안 수면가루'
+      },
+      {
+        id: 'p4',
+        name: '탕구리',
+        gender: '♂',
+        division: '1군',
+        entry: true,
+        homegrown: true,
+        growthEx: true,
+        type1: '땅',
+        type2: '없음',
+        level: 22,
+        ovr: 80,
+        stars: 3.5,
+        stats: { hp: 132, atk: 67, def: 111, spa: 54, spd: 66, spe: 50 },
+        ability: '피뢰침',
+        nature: '고집 (공격↑ 특공↓)',
+        item: '없음',
+        moves: ['지진', '스텔스록', '깨뜨리다', '스톤샤워'],
+        ev: 95,
+        iv: 131,
+        season: 2,
+        stage: '성장기',
+        condition: 66,
+        memo: 'HP252/공격252 · 텅구리(숙련 28)'
+      }
+    ];
+
+    let currentTab = 'all'; // 'all' | 'entry' | 'first' | 'second'
+    let pendingDeleteId = null;
+
+    // =========================================================================
+    // 3. 초기화 및 셀렉트 박스 채우기
+    // =========================================================================
+    function initSelects() {
+      const type1Sel = document.getElementById('fType1');
+      const type2Sel = document.getElementById('fType2');
+      const natureSel = document.getElementById('fNature');
+
+      Object.keys(TYPE_COLORS).forEach(t => {
+        if (t !== '없음') {
+          type1Sel.innerHTML += `<option value="${t}">${t}</option>`;
+        }
+        type2Sel.innerHTML += `<option value="${t}">${t}</option>`;
+      });
+
+      NATURES.forEach(n => {
+        natureSel.innerHTML += `<option value="${n}">${n}</option>`;
+      });
+    }
+
+    // =========================================================================
+    // 4. 유틸리티 (별점, 타입 뱃지, 토스트)
+    // =========================================================================
+    function renderStars(stars) {
+      const full = Math.floor(stars);
+      const half = stars % 1 >= 0.5 ? 1 : 0;
+      const empty = 5 - full - half;
+      return `<span class="text-amber-400 tracking-tighter">${'★'.repeat(full)}${half ? '⯪' : ''}</span><span class="text-slate-600 tracking-tighter">${'★'.repeat(empty)}</span>`;
+    }
+
+    function typeBadge(type) {
+      if (!type || type === '없음') return '';
+      const cls = TYPE_COLORS[type] || 'bg-slate-600 text-white';
+      return `<span class="${cls} text-[10px] font-bold px-1.5 py-0.5 rounded">${type}</span>`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function getStageBadge(stage) {
+      if (stage === '전성기') return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+      if (stage === '하락기') return 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+      return 'bg-sky-500/20 text-sky-300 border-sky-500/40';
+    }
+
+    // =========================================================================
+    // 5. 카드 렌더링 (상세 카드 / 초압축 카드 / 빈 슬롯 카드)
+    // =========================================================================
+    function renderPokemonCard(p, isCompact, isEntryShowcase = false) {
+      const genderColor = p.gender === '♂' ? 'text-sky-400' : p.gender === '♀' ? 'text-rose-400' : 'text-slate-400';
+      const condColor = p.condition < 70 ? 'text-rose-400' : p.condition < 85 ? 'text-amber-300' : 'text-emerald-400';
+      const natureShort = p.nature.split(' ')[0];
+      const movesHtml = p.moves.filter(Boolean).map(m =>
+        `<span class="bg-[#0c1328] border border-slate-700/90 text-slate-200 text-[11px] px-1.5 py-0.5 rounded truncate text-center">${m}</span>`
+      ).join('');
+
+      // 초압축 모드 (한 화면에 1군 10 + 2군 20을 꽉 채워 캡처할 때 최적)
+      if (isCompact && !isEntryShowcase) {
+        return `
+          <div class="bg-gameCard border ${p.entry ? 'border-amber-400/70' : 'border-gameBorder'} rounded-xl p-2.5 flex flex-col justify-between gap-1.5 hover:border-indigo-400 transition relative shadow">
+            <div class="flex items-start justify-between gap-1">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1 flex-wrap">
+                  <span class="font-extrabold text-sm text-white truncate">${p.name}</span>
+                  <span class="${genderColor} text-xs font-bold">${p.gender !== '-' ? p.gender : ''}</span>
+                  ${p.entry ? '<span class="bg-amber-400 text-slate-950 text-[9px] font-black px-1 rounded">엔트리</span>' : ''}
+                </div>
+                <div class="flex items-center gap-1 mt-0.5">
+                  ${typeBadge(p.type1)}${typeBadge(p.type2)}
+                  <span class="text-[10px] text-slate-400 ml-0.5">숙련 ${p.level}</span>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-xs font-black text-white leading-none"><span class="text-[9px] text-slate-400 font-normal">OVR</span> ${p.ovr}</div>
+                <div class="text-[10px] mt-0.5">${renderStars(p.stars)}</div>
+              </div>
+            </div>
+
+            <div class="text-[11px] text-slate-300 flex flex-wrap items-center justify-between gap-x-2 bg-gameBg/60 rounded-lg px-2 py-1">
+              <span><b class="text-indigo-300">${p.ability || '-'}</b> · ${natureShort}</span>
+              <span class="text-amber-200/90 truncate max-w-[90px]">${p.item && p.item !== '없음' ? p.item : '-'}</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1">
+              ${movesHtml}
+            </div>
+
+            <div class="flex items-center justify-between text-[10px] text-slate-400 pt-0.5 border-t border-gameBorder/50">
+              <span>노력 ${p.ev}/510 · 개체 ${p.iv}</span>
+              <span>${p.season}시즌 · <b class="${condColor}">컨${p.condition}</b></span>
+            </div>
+
+            <!-- 편집 버튼 (스크린샷 모드 시 숨김) -->
+            <div class="edit-only flex items-center gap-1 pt-1">
+              <button onclick="toggleEntry('${p.id}')" class="flex-1 text-[10px] font-bold py-1 rounded ${p.entry ? 'bg-amber-400 text-slate-950' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'} cursor-pointer">
+                ${p.entry ? '엔트리 해제' : '엔트리'}
+              </button>
+              <button onclick="switchDivision('${p.id}')" class="px-1.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-[10px] text-slate-200 cursor-pointer">
+                ${p.division === '1군' ? '→2군' : '→1군'}
+              </button>
+              <button onclick="openModal('${p.id}')" class="px-1.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-[10px] text-white cursor-pointer">수정</button>
+              <button onclick="askDelete('${p.id}')" class="px-1.5 py-1 rounded bg-rose-700/80 hover:bg-rose-600 text-[10px] text-white cursor-pointer">✕</button>
+            </div>
+          </div>
+        `;
+      }
+
+      // 상세 카드 모드 (게임 UI와 유사한 풍부한 스펙 표시)
+      return `
+        <div class="bg-gameCard border ${p.entry ? 'border-amber-400/80 ring-1 ring-amber-400/20' : 'border-gameBorder'} rounded-xl p-3.5 flex flex-col justify-between gap-2.5 shadow-lg hover:border-indigo-400 transition">
+          <!-- 상단: 이름, 뱃지, OVR -->
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-black text-base text-white">${p.name}</span>
+                <span class="${genderColor} font-bold text-sm">${p.gender !== '-' ? p.gender : ''}</span>
+                ${p.homegrown ? '<span class="text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-500/50 px-1.5 py-0.5 rounded font-semibold">🏠 홈그로운</span>' : ''}
+                ${p.growthEx ? '<span class="text-[10px] bg-indigo-950 text-indigo-200 border border-indigo-500/40 px-1.5 py-0.5 rounded">성장기 예외</span>' : ''}
+              </div>
+              <div class="flex items-center gap-1.5 mt-1">
+                ${typeBadge(p.type1)}${typeBadge(p.type2)}
+                <span class="text-xs text-slate-300 font-semibold ml-1">숙련 ${p.level}</span>
+                <span class="text-xs ml-1">${renderStars(p.stars)}</span>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[10px] text-slate-400 font-bold">OVR</div>
+              <div class="text-xl font-black text-white leading-none">${p.ovr}</div>
+            </div>
+          </div>
+
+          <!-- 스탯 6종 그리드 -->
+          <div class="grid grid-cols-6 gap-1 bg-gameBg/80 border border-gameBorder/60 rounded-lg p-2 text-center">
+            <div><div class="text-[10px] text-slate-400">HP</div><div class="text-xs font-bold text-white">${p.stats.hp}</div></div>
+            <div><div class="text-[10px] text-slate-400">공격</div><div class="text-xs font-bold text-white">${p.stats.atk}</div></div>
+            <div><div class="text-[10px] text-slate-400">방어</div><div class="text-xs font-bold text-white">${p.stats.def}</div></div>
+            <div><div class="text-[10px] text-slate-400">특공</div><div class="text-xs font-bold text-white">${p.stats.spa}</div></div>
+            <div><div class="text-[10px] text-slate-400">특방</div><div class="text-xs font-bold text-white">${p.stats.spd}</div></div>
+            <div><div class="text-[10px] text-slate-400">스피드</div><div class="text-xs font-bold text-white">${p.stats.spe}</div></div>
+          </div>
+
+          <!-- 특성 · 성격 · 지닌 물건 -->
+          <div class="text-xs text-slate-300 space-y-1">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <span>특성 <b class="text-white underline decoration-indigo-400 underline-offset-2">${p.ability || '-'}</b></span>
+              <span>성격 <b class="text-amber-200">${p.nature}</b></span>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>지닌 물건: <b class="text-slate-200">${p.item || '없음'}</b></span>
+              <span class="px-1.5 py-0.5 rounded border text-[10px] ${getStageBadge(p.stage)}">${p.stage} · ${p.season}/10시즌</span>
+            </div>
+          </div>
+
+          <!-- 기술 4개 -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            ${movesHtml}
+          </div>
+
+          <!-- 노력치 / 개체값 / 컨디션 / 메모 -->
+          <div class="bg-gameBg/50 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-300 space-y-0.5">
+            <div class="flex flex-wrap justify-between gap-1">
+              <span>노력치 <b>${p.ev}</b>/510 · 개체값 <b>${p.iv}</b>/186</span>
+              <span>컨디션 <b class="${condColor}">${p.condition}</b></span>
+            </div>
+            ${p.memo ? `<div class="text-[11px] text-indigo-300 truncate">📝 ${p.memo}</div>` : ''}
+          </div>
+
+          <!-- 하단 조작 버튼 (스크린샷 모드 시 숨김) -->
+          <div class="edit-only flex flex-wrap items-center gap-1.5 pt-1 border-t border-gameBorder/60">
+            <button onclick="toggleEntry('${p.id}')" class="flex-1 text-xs font-bold py-1.5 rounded-lg transition cursor-pointer ${p.entry ? 'bg-gameKhaki text-slate-950 hover:bg-amber-300' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}">
+              ${p.entry ? '✓ 엔트리 등록됨' : '+ 엔트리 등록'}
+            </button>
+            <button onclick="switchDivision('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-slate-200 cursor-pointer">
+              ${p.division === '1군' ? '2군으로' : '1군으로'}
+            </button>
+            <button onclick="openModal('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white cursor-pointer">
+              수정
+            </button>
+            <button onclick="askDelete('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-800/80 hover:bg-rose-600 text-xs font-bold text-white cursor-pointer">
+              삭제
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEmptySlot(division, index) {
+      return `
+        <button onclick="openModal(null, '${division}')" class="edit-only-border group border border-dashed border-gameBorder/70 hover:border-amber-400/70 bg-gamePanel/30 hover:bg-gamePanel/70 rounded-xl p-3 min-h-[86px] flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-amber-300 transition cursor-pointer">
+          <span class="text-lg font-bold leading-none">＋</span>
+          <span class="text-[11px] font-medium">${division} 빈 슬롯 #${index}</span>
+        </button>
+      `;
+    }
+
+    // =========================================================================
+    // 6. 메인 앱 렌더링
+    // =========================================================================
+    function renderApp() {
+      const entryList = roster.filter(p => p.entry);
+      const firstList = roster.filter(p => p.division === '1군');
+      const secondList = roster.filter(p => p.division === '2군');
+      const homegrownCount = roster.filter(p => p.homegrown).length;
+      const growthExCount = roster.filter(p => p.growthEx).length;
+      const externalCount = roster.length - homegrownCount;
+
+      // 상단 헤더 통계 (사용자 스크린샷 스타일 반영)
+      document.getElementById('headerStats').innerHTML = `
+        <span>1군 등록 <b class="text-white">${firstList.length} / ${MAX_FIRST}</b></span>
+        <span class="text-slate-600">·</span>
+        <span>성장기 예외 <b class="text-sky-300">${growthExCount}</b></span>
+        <span class="text-slate-600">·</span>
+        <span>2군 <b class="text-white">${secondList.length} / ${MAX_SECOND}</b></span>
+        <span class="text-slate-600">·</span>
+        <span>보유 <b class="text-white">${roster.length} / ${MAX_FIRST + MAX_SECOND}</b></span>
+        <span class="text-slate-600">·</span>
+        <span>🏠 홈그로운 <b class="text-emerald-300">${homegrownCount}</b></span>
+        <span class="text-slate-600">·</span>
+        <span>외부 <b class="text-slate-200">${externalCount}</b></span>
+        <span class="text-slate-600">·</span>
+        <span>엔트리 <b class="text-amber-300">${entryList.length} / ${MAX_ENTRY}</b></span>
+      `;
+
+      // 탭 버튼 활성화 스타일
+      ['all', 'entry', 'first', 'second'].forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === currentTab) {
+          btn.className = 'tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold transition cursor-pointer bg-gameKhaki text-slate-950 shadow';
+        } else {
+          btn.className = 'tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-gameCard text-slate-300 hover:bg-slate-700 border border-gameBorder';
+        }
+      });
+
+      const isCompact = document.getElementById('toggleCompact').checked;
+      const showEmpty = document.getElementById('toggleEmptySlots').checked;
+      const container = document.getElementById('appContainer');
+
+      // 그리드 컬럼 클래스 결정 (1군 10마리 -> 5열x2줄, 2군 20마리 -> 5열x4줄)
+      const gridCompactClass = 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5';
+      const gridDetailClass = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5';
+      const activeGridClass = isCompact ? gridCompactClass : gridDetailClass;
+
+      let html = '';
+
+      // 1) 엔트리 섹션 (전체 보기 또는 엔트리 전용 탭)
+      if (currentTab === 'all' || currentTab === 'entry') {
+        const entryGrid = currentTab === 'entry'
+          ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4'
+          : (isCompact ? 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5' : gridDetailClass);
+
+        let entryCards = entryList.map(p => renderPokemonCard(p, currentTab === 'all' && isCompact, currentTab === 'entry')).join('');
+        if (showEmpty && entryList.length < MAX_ENTRY) {
+          for (let i = entryList.length + 1; i <= MAX_ENTRY; i++) {
+            entryCards += `
+              <div class="border border-dashed border-amber-400/30 bg-amber-950/10 rounded-xl p-3 min-h-[86px] flex flex-col items-center justify-center text-amber-300/40 text-xs">
+                <span>엔트리 빈 자리 #${i}</span>
+              </div>
+            `;
+          }
+        }
+
+        html += `
+          <section class="bg-gamePanel/70 border border-amber-400/40 rounded-2xl p-4 shadow-xl">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span class="bg-amber-400 text-slate-950 font-black text-xs px-2.5 py-1 rounded">엔트리</span>
+                <h2 class="text-sm sm:text-base font-extrabold text-amber-200">선발 엔트리 (${entryList.length} / ${MAX_ENTRY})</h2>
+              </div>
+              <span class="text-xs text-slate-400">경기 출전용 주전 6마리</span>
+            </div>
+            <div class="${entryGrid}">
+              ${entryCards || '<p class="text-sm text-slate-400 col-span-full py-4 text-center">엔트리에 등록된 포켓몬이 없습니다.</p>'}
+            </div>
+          </section>
+        `;
+      }
+
+      // 2) 1군 섹션 (최대 10마리)
+      if (currentTab === 'all' || currentTab === 'first') {
+        let firstCards = firstList.map(p => renderPokemonCard(p, isCompact)).join('');
+        if (showEmpty && firstList.length < MAX_FIRST) {
+          for (let i = firstList.length + 1; i <= MAX_FIRST; i++) {
+            firstCards += renderEmptySlot('1군', i);
+          }
+        }
+
+        html += `
+          <section class="bg-gamePanel/60 border border-gameBorder rounded-2xl p-4 shadow-lg">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span class="bg-indigo-500 text-white font-black text-xs px-2.5 py-1 rounded">1군</span>
+                <h2 class="text-sm sm:text-base font-extrabold text-white">1군 로스터 (${firstList.length} / ${MAX_FIRST})</h2>
+              </div>
+              <button onclick="openModal(null, '1군')" class="edit-only text-xs bg-indigo-600/80 hover:bg-indigo-500 text-white font-bold px-2.5 py-1 rounded-lg cursor-pointer">＋ 1군 추가</button>
+            </div>
+            <div class="${activeGridClass}">
+              ${firstCards}
+            </div>
+          </section>
+        `;
+      }
+
+      // 3) 2군 섹션 (최대 20마리)
+      if (currentTab === 'all' || currentTab === 'second') {
+        let secondCards = secondList.map(p => renderPokemonCard(p, isCompact)).join('');
+        if (showEmpty && secondList.length < MAX_SECOND) {
+          for (let i = secondList.length + 1; i <= MAX_SECOND; i++) {
+            secondCards += renderEmptySlot('2군', i);
+          }
+        }
+
+        html += `
+          <section class="bg-gamePanel/50 border border-gameBorder/80 rounded-2xl p-4 shadow-lg">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span class="bg-slate-600 text-white font-black text-xs px-2.5 py-1 rounded">2군</span>
+                <h2 class="text-sm sm:text-base font-extrabold text-slate-200">2군 로스터 (${secondList.length} / ${MAX_SECOND})</h2>
+              </div>
+              <button onclick="openModal(null, '2군')" class="edit-only text-xs bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded-lg cursor-pointer">＋ 2군 추가</button>
+            </div>
+            <div class="${activeGridClass}">
+              ${secondCards}
+            </div>
+          </section>
+        `;
+      }
+
+      container.innerHTML = html;
+    }
+
+    // =========================================================================
+    // 7. 상호작용 (탭 전환, 스크린샷 모드, 엔트리/소속 변경)
+    // =========================================================================
+    function setTab(tab) {
+      currentTab = tab;
+      renderApp();
+    }
+
+    function toggleScreenshotMode() {
+      document.body.classList.toggle('screenshot-mode');
+      const active = document.body.classList.contains('screenshot-mode');
+      if (active) {
+        showToast('스크린샷 모드 ON — 우측 하단 버튼으로 종료할 수 있습니다.');
+      }
+    }
+
+    function toggleEntry(id) {
+      const p = roster.find(x => x.id === id);
+      if (!p) return;
+      if (!p.entry) {
+        const entryCount = roster.filter(x => x.entry).length;
+        if (entryCount >= MAX_ENTRY) {
+          showToast(`엔트리는 최대 ${MAX_ENTRY}마리까지만 등록할 수 있습니다.`);
+          return;
+        }
+      }
+      p.entry = !p.entry;
+      renderApp();
+      showToast(p.entry ? `${p.name}을(를) 엔트리에 등록했습니다.` : `${p.name}을(를) 엔트리에서 해제했습니다.`);
+    }
+
+    function switchDivision(id) {
+      const p = roster.find(x => x.id === id);
+      if (!p) return;
+      const target = p.division === '1군' ? '2군' : '1군';
+      const limit = target === '1군' ? MAX_FIRST : MAX_SECOND;
+      const currentCount = roster.filter(x => x.division === target).length;
+
+      if (currentCount >= limit) {
+        showToast(`${target} 정원(${limit}마리)이 가득 찼습니다.`);
+        return;
+      }
+      p.division = target;
+      renderApp();
+      showToast(`${p.name}을(를) ${target}으로 이동했습니다.`);
+    }
+
+    // =========================================================================
+    // 8. 추가/수정 모달 및 삭제 모달
+    // =========================================================================
+    function openModal(id = null, defaultDivision = '1군') {
+      const modal = document.getElementById('pokemonModal');
+      const form = document.getElementById('pokemonForm');
+      form.reset();
+
+      if (id) {
+        const p = roster.find(x => x.id === id);
+        if (!p) return;
+        document.getElementById('modalTitle').textContent = `${p.name} 정보 수정`;
+        document.getElementById('pokeId').value = p.id;
+        document.getElementById('fName').value = p.name;
+        document.getElementById('fGender').value = p.gender;
+        document.getElementById('fDivision').value = p.division;
+        document.getElementById('fType1').value = p.type1;
+        document.getElementById('fType2').value = p.type2 || '없음';
+        document.getElementById('fLevel').value = p.level;
+        document.getElementById('fOvr').value = p.ovr;
+        document.getElementById('fEntry').checked = p.entry;
+        document.getElementById('fHomegrown').checked = p.homegrown;
+        document.getElementById('fGrowthEx').checked = p.growthEx;
+        document.getElementById('fHp').value = p.stats.hp;
+        document.getElementById('fAtk').value = p.stats.atk;
+        document.getElementById('fDef').value = p.stats.def;
+        document.getElementById('fSpa').value = p.stats.spa;
+        document.getElementById('fSpd').value = p.stats.spd;
+        document.getElementById('fSpe').value = p.stats.spe;
+        document.getElementById('fAbility').value = p.ability;
+        document.getElementById('fNature').value = NATURES.includes(p.nature) ? p.nature : NATURES[0];
+        document.getElementById('fItem').value = p.item;
+        document.getElementById('fMove1').value = p.moves[0] || '';
+        document.getElementById('fMove2').value = p.moves[1] || '';
+        document.getElementById('fMove3').value = p.moves[2] || '';
+        document.getElementById('fMove4').value = p.moves[3] || '';
+        document.getElementById('fStars').value = p.stars;
+        document.getElementById('fIv').value = p.iv;
+        document.getElementById('fEv').value = p.ev;
+        document.getElementById('fSeason').value = p.season;
+        document.getElementById('fCondition').value = p.condition;
+        document.getElementById('fStage').value = p.stage;
+        document.getElementById('fMemo').value = p.memo || '';
+      } else {
+        document.getElementById('modalTitle').textContent = '새 포켓몬 추가';
+        document.getElementById('pokeId').value = '';
+        document.getElementById('fDivision').value = defaultDivision;
+        document.getElementById('fType1').value = '물';
+        document.getElementById('fType2').value = '없음';
+        document.getElementById('fNature').value = NATURES[0];
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('pokemonModal').classList.add('hidden');
+    }
+
+    function savePokemon(e) {
+      e.preventDefault();
+      const id = document.getElementById('pokeId').value;
+      const division = document.getElementById('fDivision').value;
+      const wantEntry = document.getElementById('fEntry').checked;
+
+      // 정원 체크
+      const existing = id ? roster.find(x => x.id === id) : null;
+      if (wantEntry && (!existing || !existing.entry)) {
+        if (roster.filter(x => x.entry).length >= MAX_ENTRY) {
+          showToast(`엔트리는 최대 ${MAX_ENTRY}마리까지입니다.`);
+          return;
+        }
+      }
+      if (!existing || existing.division !== division) {
+        const limit = division === '1군' ? MAX_FIRST : MAX_SECOND;
+        if (roster.filter(x => x.division === division).length >= limit) {
+          showToast(`${division} 정원(${limit}마리)이 가득 찼습니다.`);
+          return;
+        }
+      }
+
+      const data = {
+        id: id || 'p_' + Date.now(),
+        name: document.getElementById('fName').value.trim(),
+        gender: document.getElementById('fGender').value,
+        division,
+        entry: wantEntry,
+        homegrown: document.getElementById('fHomegrown').checked,
+        growthEx: document.getElementById('fGrowthEx').checked,
+        type1: document.getElementById('fType1').value,
+        type2: document.getElementById('fType2').value,
+        level: Number(document.getElementById('fLevel').value) || 1,
+        ovr: Number(document.getElementById('fOvr').value) || 0,
+        stars: Number(document.getElementById('fStars').value) || 3,
+        stats: {
+          hp: Number(document.getElementById('fHp').value) || 0,
+          atk: Number(document.getElementById('fAtk').value) || 0,
+          def: Number(document.getElementById('fDef').value) || 0,
+          spa: Number(document.getElementById('fSpa').value) || 0,
+          spd: Number(document.getElementById('fSpd').value) || 0,
+          spe: Number(document.getElementById('fSpe').value) || 0,
+        },
+        ability: document.getElementById('fAbility').value.trim(),
+        nature: document.getElementById('fNature').value,
+        item: document.getElementById('fItem').value.trim() || '없음',
+        moves: [
+          document.getElementById('fMove1').value.trim(),
+          document.getElementById('fMove2').value.trim(),
+          document.getElementById('fMove3').value.trim(),
+          document.getElementById('fMove4').value.trim()
+        ],
+        ev: Number(document.getElementById('fEv').value) || 0,
+        iv: Number(document.getElementById('fIv').value) || 0,
+        season: Number(document.getElementById('fSeason').value) || 1,
+        stage: document.getElementById('fStage').value,
+        condition: Number(document.getElementById('fCondition').value) || 100,
+        memo: document.getElementById('fMemo').value.trim()
+      };
+
+      if (existing) {
+        const idx = roster.findIndex(x => x.id === id);
+        roster[idx] = data;
+        showToast(`${data.name} 정보를 수정했습니다.`);
+      } else {
+        roster.push(data);
+        showToast(`${data.name}을(를) ${division}에 추가했습니다.`);
+      }
+
+      closeModal();
+      renderApp();
+    }
+
+    function askDelete(id) {
+      const p = roster.find(x => x.id === id);
+      if (!p) return;
+      pendingDeleteId = id;
+      document.getElementById('deleteModalText').textContent = `'${p.name}'을(를) 로스터에서 삭제할까요?`;
+      document.getElementById('deleteModal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      document.getElementById('deleteModal').classList.add('hidden');
+    }
+
+    document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+      if (pendingDeleteId) {
+        roster = roster.filter(x => x.id !== pendingDeleteId);
+        renderApp();
+        showToast('포켓몬을 삭제했습니다.');
+      }
+      closeDeleteModal();
+    });
+
+    // =========================================================================
+    // 9. JSON 백업 / 불러오기 & AI 질문용 텍스트 복사
+    // =========================================================================
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(roster, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pokemon-roster-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('로스터 데이터를 JSON 파일로 저장했습니다.');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed)) {
+            roster = parsed;
+            renderApp();
+            showToast(`총 ${roster.length}마리의 로스터를 불러왔습니다.`);
+          } else {
+            showToast('올바른 로스터 JSON 형식이 아닙니다.');
+          }
+        } catch (err) {
+          showToast('파일을 읽는 중 오류가 발생했습니다.');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function copyForAI() {
+      const formatGroup = (title, list) => {
+        if (!list.length) return `### ${title} (0마리)\n- 없음\n`;
+        const rows = list.map(p => {
+          const types = p.type2 && p.type2 !== '없음' ? `${p.type1}/${p.type2}` : p.type1;
+          const moves = p.moves.filter(Boolean).join(', ');
+          return `- **${p.name}** (${types}, 숙련 ${p.level}, OVR ${p.ovr}, ★${p.stars}) | 특성: ${p.ability} | 성격: ${p.nature} | 도구: ${p.item} | 기술: [${moves}] | 스탯(H/A/B/C/D/S): ${p.stats.hp}/${p.stats.atk}/${p.stats.def}/${p.stats.spa}/${p.stats.spd}/${p.stats.spe} | 노력 ${p.ev}/510, 개체 ${p.iv}/186, ${p.season}시즌(${p.stage}), 컨디션 ${p.condition}${p.memo ? ` | 메모: ${p.memo}` : ''}`;
+        }).join('\n');
+        return `### ${title} (${list.length}마리)\n${rows}\n`;
+      };
+
+      const text = [
+        formatGroup('엔트리 (선발)', roster.filter(p => p.entry)),
+        formatGroup('1군 로스터', roster.filter(p => p.division === '1군')),
+        formatGroup('2군 로스터', roster.filter(p => p.division === '2군'))
+      ].join('\n');
+
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('AI 질문용 로스터 텍스트가 클립보드에 복사되었습니다!');
+      } catch (err) {
+        showToast('복사에 실패했습니다.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // 앱 시작
+    window.addEventListener('DOMContentLoaded', () => {
+      initSelects();
+      renderApp();
+    });
+  </script>
+</body>
+</html>
