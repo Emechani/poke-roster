@@ -33,6 +33,12 @@
     ✕ 스크린샷 모드 종료
   </button>
 
+  <!-- 로딩 오버레이 -->
+  <div id="loadingOverlay" class="hidden fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3">
+    <div class="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+    <p id="loadingText" class="text-sm font-bold text-white">세이브 파일 분석 및 PokéAPI 연동 중...</p>
+  </div>
+
   <!-- 상단 헤더 -->
   <header class="sticky top-0 z-30 bg-[#0d1526]/95 backdrop-blur border-b border-slate-800/80">
     <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -43,6 +49,10 @@
 
       <!-- 액션 버튼들 -->
       <div class="hide-on-shot flex flex-wrap items-center gap-2">
+        <label class="bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer transition shadow">
+          🎮 게임 세이브 불러오기 (.json)
+          <input type="file" accept=".json" onchange="importPokeManagerSave(event)" class="hidden" />
+        </label>
         <button onclick="openImportModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition shadow">
           📥 텍스트 일괄 등록
         </button>
@@ -56,10 +66,10 @@
           📷 스크린샷 모드
         </button>
         <button onclick="exportJSON()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
-          💾 저장
+          💾 백업
         </button>
         <label class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 cursor-pointer transition">
-          📂 불러오기
+          📂 복원
           <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
         </label>
       </div>
@@ -92,8 +102,7 @@
       </div>
       <div class="p-5 space-y-3">
         <p class="text-xs text-slate-400 leading-relaxed">
-          <code class="text-emerald-400">### 엔트리</code>, <code class="text-emerald-400">### 1군 로스터</code>, <code class="text-emerald-400">### 2군 로스터</code> 형식의 텍스트를 그대로 붙여넣으세요.<br />
-          한 줄씩만 붙여넣어도 자동으로 인식됩니다.
+          <code class="text-emerald-400">### 엔트리</code>, <code class="text-emerald-400">### 1군 로스터</code>, <code class="text-emerald-400">### 2군 로스터</code> 형식의 텍스트를 그대로 붙여넣으세요.
         </p>
         <textarea id="importTextarea" rows="12" placeholder="여기에 로스터 텍스트를 붙여넣으세요..." class="w-full bg-[#0b1120] border border-slate-700 rounded-xl p-3 text-xs text-slate-200 font-mono focus:outline-none focus:border-emerald-500"></textarea>
         <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
@@ -116,19 +125,23 @@
     </div>
   </div>
 
-  <!-- 포켓몬 개별 추가/수정 모달 -->
+  <!-- 포켓몬 개별 추가/수정 모달 (PokéAPI 기술 검색 포함) -->
   <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-[#111a2e] border border-slate-700 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-8">
+    <div class="bg-[#111a2e] border border-slate-700 rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden my-8">
       <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
         <h2 id="editModalTitle" class="font-bold text-base text-white">포켓몬 정보 수정</h2>
         <button onclick="closeEditModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
       </div>
-      <form id="editForm" onsubmit="savePokemon(event)" class="p-5 space-y-3 text-xs">
+      <form id="editForm" onsubmit="savePokemon(event)" class="p-5 space-y-3 text-xs max-h-[82vh] overflow-y-auto">
         <input type="hidden" id="f-id" />
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
           <div>
             <label class="block text-slate-400 mb-1">이름 *</label>
             <input id="f-name" required class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">도감번호 (API용)</label>
+            <input type="number" id="f-dex" placeholder="예: 94" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
           </div>
           <div>
             <label class="block text-slate-400 mb-1">타입 (예: 고스트/독)</label>
@@ -144,55 +157,25 @@
           <div class="flex items-end pb-1.5">
             <label class="flex items-center gap-2 cursor-pointer text-amber-300 font-bold">
               <input type="checkbox" id="f-entry" class="rounded bg-slate-800 border-slate-600" />
-              <span>엔트리(선발) 등록</span>
+              <span>엔트리 등록</span>
             </label>
           </div>
         </div>
 
         <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-          <div>
-            <label class="block text-slate-400 mb-1">숙련</label>
-            <input type="number" id="f-level" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">OVR</label>
-            <input type="number" id="f-ovr" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">별점 (★)</label>
-            <input type="number" step="0.5" id="f-stars" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">노력치</label>
-            <input type="number" id="f-ev" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">개체값</label>
-            <input type="number" id="f-iv" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">컨디션</label>
-            <input type="number" id="f-cond" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" />
-          </div>
+          <div><label class="block text-slate-400 mb-1">숙련</label><input type="number" id="f-level" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
+          <div><label class="block text-slate-400 mb-1">OVR</label><input type="number" id="f-ovr" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
+          <div><label class="block text-slate-400 mb-1">별점 (★)</label><input type="number" step="0.5" id="f-stars" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
+          <div><label class="block text-slate-400 mb-1">노력치</label><input type="number" id="f-ev" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
+          <div><label class="block text-slate-400 mb-1">개체값</label><input type="number" id="f-iv" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
+          <div><label class="block text-slate-400 mb-1">컨디션</label><input type="number" id="f-cond" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div>
-            <label class="block text-slate-400 mb-1">특성</label>
-            <input id="f-ability" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">성격</label>
-            <input id="f-nature" placeholder="예: 조심 (특공↑ 공격↓)" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">지닌 물건</label>
-            <input id="f-item" placeholder="없음" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">시즌/단계</label>
-            <input id="f-season" placeholder="1시즌(성장기)" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
-          </div>
+          <div><label class="block text-slate-400 mb-1">특성</label><input id="f-ability" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" /></div>
+          <div><label class="block text-slate-400 mb-1">성격</label><input id="f-nature" placeholder="조심 (특공↑ 공격↓)" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" /></div>
+          <div><label class="block text-slate-400 mb-1">지닌 물건</label><input id="f-item" placeholder="없음" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" /></div>
+          <div><label class="block text-slate-400 mb-1">시즌/단계</label><input id="f-season" placeholder="1시즌(성장기)" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" /></div>
         </div>
 
         <div>
@@ -207,9 +190,23 @@
           </div>
         </div>
 
-        <div>
-          <label class="block text-slate-400 mb-1">기술 4개 (쉼표로 구분)</label>
-          <input id="f-moves" placeholder="파도타기, 냉동빔, 방어, 해수스파우팅" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+        <!-- 기술 입력 + PokéAPI 기술 검색 패널 -->
+        <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-slate-300 font-bold">기술 4개 (쉼표 구분 또는 아래에서 클릭 선택)</label>
+            <button type="button" onclick="loadPokeAPIMoves()" class="bg-sky-600 hover:bg-sky-500 text-white font-bold px-2.5 py-1 rounded-lg transition">
+              🔍 PokéAPI 기술풀 불러오기 (SV 기준)
+            </button>
+          </div>
+          <input id="f-moves" placeholder="파도타기, 냉동빔, 방어, 해수스파우팅" class="w-full bg-[#131c31] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+          
+          <div id="movePickerBox" class="hidden space-y-2 pt-1">
+            <div class="flex items-center gap-2">
+              <input id="moveSearchInput" oninput="filterMovePool()" placeholder="기술명 검색 (한글 또는 영문)..." class="flex-1 bg-[#131c31] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+              <span id="movePoolStatus" class="text-[11px] text-sky-400 shrink-0"></span>
+            </div>
+            <div id="movePoolList" class="max-h-36 overflow-y-auto flex flex-wrap gap-1.5 p-1"></div>
+          </div>
         </div>
 
         <div>
@@ -232,8 +229,31 @@
   <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl"></div>
 
   <script>
-    const STORAGE_KEY = 'poke_roster_v2';
+    const STORAGE_KEY = 'poke_roster_v3';
+    const MOVE_CACHE_KEY = 'poke_move_ko_cache_v1';
+    const SPECIES_CACHE_KEY = 'poke_species_ko_cache_v1';
     let currentTab = 'all';
+    let currentMovePool = [];
+
+    let moveKoCache = JSON.parse(localStorage.getItem(MOVE_CACHE_KEY) || '{}');
+    let speciesKoCache = JSON.parse(localStorage.getItem(SPECIES_CACHE_KEY) || '{}');
+
+    const TYPE_KO = {
+      normal: '노말', fire: '불꽃', water: '물', electric: '전기', grass: '풀', ice: '얼음',
+      fighting: '격투', poison: '독', ground: '땅', flying: '비행', psychic: '에스퍼', bug: '벌레',
+      rock: '바위', ghost: '고스트', dragon: '드래곤', dark: '악', steel: '강철', fairy: '페어리'
+    };
+
+    const NATURE_KO = {
+      Adamant: '고집 (공격↑ 특공↓)', Jolly: '명랑 (스피드↑ 특공↓)', Modest: '조심 (특공↑ 공격↓)',
+      Timid: '겁쟁이 (스피드↑ 공격↓)', Bold: '대담 (방어↑ 공격↓)', Impish: '장난꾸러기 (방어↑ 특공↓)',
+      Calm: '차분 (특방↑ 공격↓)', Careful: '신중 (특방↑ 특공↓)', Brave: '용감 (공격↑ 스피드↓)',
+      Quiet: '냉정 (특공↑ 스피드↓)', Relaxed: '무사태평 (방어↑ 스피드↓)', Sassy: '건방 (특방↑ 스피드↓)',
+      Mild: '의젓 (특공↑ 방어↓)', Rash: '덜렁 (특공↑ 특방↓)', Hasty: '성급 (스피드↑ 방어↓)',
+      Naive: '천진난만 (스피드↑ 특방↓)', Lonely: '외로움 (공격↑ 방어↓)', Naughty: '개구쟁이 (공격↑ 특방↓)',
+      Gentle: '얌전 (특방↑ 방어↓)', Lax: '촐랑 (방어↑ 특방↓)', Hardy: '노력 (무보정)',
+      Docile: '온순 (무보정)', Serious: '성실 (무보정)', Bashful: '수줍음 (무보정)', Quirky: '변덕 (무보정)'
+    };
 
     const TYPE_COLORS = {
       '노말': 'bg-slate-500 text-white', '불꽃': 'bg-orange-600 text-white', '물': 'bg-blue-600 text-white',
@@ -246,7 +266,7 @@
 
     const DEFAULT_ROSTER = [
       {
-        id: 'p1', name: '어니부기', types: ['물'], tier: 1, inEntry: true,
+        id: 'p1', dexId: 8, name: '어니부기', types: ['물'], tier: 1, inEntry: true,
         level: 16, ovr: 96, stars: 4, ability: '급류', nature: '조심 (특공↑ 공격↓)', item: '없음',
         moves: ['해수스파우팅', '냉동빔', '방어', '파도타기'],
         stats: { hp: 138, atk: 82, def: 100, spa: 84, spd: 96, spe: 74 },
@@ -254,7 +274,7 @@
         memo: 'HP252/특공252 딜탱 · 거북왕(숙련 36)'
       },
       {
-        id: 'p2', name: '팬텀', types: ['고스트', '독'], tier: 1, inEntry: true,
+        id: 'p2', dexId: 94, name: '팬텀', types: ['고스트', '독'], tier: 1, inEntry: true,
         level: 37, ovr: 117, stars: 3.5, ability: '저주받은바디', nature: '의젓 (특공↑ 방어↓)', item: '없음',
         moves: ['섀도볼', '오물웨이브', '에너지볼', '나쁜음모'],
         stats: { hp: 128, atk: 109, def: 76, spa: 148, spd: 90, spe: 152 },
@@ -262,7 +282,7 @@
         memo: '특공252/스피드252 메인 에이스'
       },
       {
-        id: 'p3', name: '버터플', types: ['벌레', '비행'], tier: 1, inEntry: true,
+        id: 'p3', dexId: 12, name: '버터플', types: ['벌레', '비행'], tier: 1, inEntry: true,
         level: 25, ovr: 94, stars: 3.5, ability: '복안', nature: '겁쟁이 (스피드↑ 공격↓)', item: '없음',
         moves: ['벌레의야단법석', '나비춤', '에어슬래시', '수면가루'],
         stats: { hp: 151, atk: 62, def: 66, spa: 103, spd: 95, spe: 87 },
@@ -270,12 +290,20 @@
         memo: '특공252/스피드252 · 복안 수면가루'
       },
       {
-        id: 'p4', name: '탕구리', types: ['땅'], tier: 1, inEntry: true,
+        id: 'p4', dexId: 104, name: '탕구리', types: ['땅'], tier: 1, inEntry: true,
         level: 22, ovr: 80, stars: 3.5, ability: '피뢰침', nature: '고집 (공격↑ 특공↓)', item: '없음',
         moves: ['지진', '스텔스록', '깨뜨리다', '스톤샤워'],
         stats: { hp: 132, atk: 67, def: 111, spa: 54, spd: 66, spe: 50 },
         ev: 95, iv: 131, season: '2시즌(성장기)', cond: 66,
         memo: 'HP252/공격252 · 텅구리(숙련 28)'
+      },
+      {
+        id: 'p5', dexId: 1, name: '이상해씨', types: ['풀', '독'], tier: 1, inEntry: true,
+        level: 12, ovr: 74, stars: 1, ability: '심록', nature: '건방 (특방↑ 스피드↓)', item: '없음',
+        moves: ['기가드레인', '오물폭탄', '씨뿌리기', '광합성'],
+        stats: { hp: 124, atk: 58, def: 57, spa: 75, spd: 72, spe: 58 },
+        ev: 131, iv: 51, season: '2시즌(성장기)', cond: 100,
+        memo: 'HP252/특공252 딜탱 · 이상해풀(숙련 16)'
       }
     ];
 
@@ -293,413 +321,191 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(roster));
     }
 
+    function setLoading(show, text = '') {
+      const el = document.getElementById('loadingOverlay');
+      document.getElementById('loadingText').textContent = text;
+      el.classList.toggle('hidden', !show);
+    }
+
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 2400);
+      setTimeout(() => t.classList.add('hidden'), 2600);
     }
 
-    function setTab(tab) {
-      currentTab = tab;
-      ['all', 'entry', 'tier1', 'tier2'].forEach(k => {
-        const el = document.getElementById(`tab-${k}`);
-        if (k === tab) {
-          el.className = 'px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black transition';
-        } else {
-          el.className = 'px-3 py-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition';
-        }
-      });
-      render();
-    }
-
-    function toggleScreenshotMode() {
-      document.body.classList.toggle('screenshot-mode');
-      document.getElementById('exitShotBtn').classList.toggle('hidden');
-    }
-
-    function renderCard(p, compact) {
-      const typeBadges = (p.types || []).map(t => {
-        const cls = TYPE_COLORS[t] || 'bg-slate-600 text-white';
-        return `<span class="type-badge ${cls}">${t}</span>`;
-      }).join('');
-
-      const condColor = p.cond >= 85 ? 'text-emerald-400' : p.cond >= 70 ? 'text-amber-400' : 'text-rose-400';
-
-      if (compact) {
-        return `
-          <div onclick="openEditModal('${p.id}')" class="card-bg border ${p.inEntry ? 'border-amber-500/60' : 'border-slate-700/80'} rounded-xl p-2.5 cursor-pointer hover:border-indigo-400 transition">
-            <div class="flex items-center justify-between gap-1 mb-1">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="font-bold text-sm text-white truncate">${p.name}</span>
-                ${typeBadges}
-              </div>
-              <span class="text-xs font-black text-amber-400 shrink-0">OVR ${p.ovr}</span>
-            </div>
-            <div class="text-[11px] text-slate-300 flex flex-wrap gap-x-2 gap-y-0.5 mb-1">
-              <span>숙련 ${p.level}</span>
-              <span class="text-amber-300">★${p.stars}</span>
-              <span>${p.ability}</span>
-              <span class="text-indigo-300">${p.nature.split(' ')[0]}</span>
-              <span class="${condColor}">컨${p.cond}</span>
-            </div>
-            <div class="flex flex-wrap gap-1 mb-1">
-              ${(p.moves || []).map(m => `<span class="bg-slate-800/90 border border-slate-700 text-[10px] px-1.5 py-0.5 rounded text-slate-200">${m}</span>`).join('')}
-            </div>
-            ${p.memo ? `<div class="text-[10px] text-slate-400 truncate">${p.memo}</div>` : ''}
-          </div>
-        `;
+    // === PokéAPI 헬퍼 함수 ===
+    async function fetchKoName(url, cacheObj, cacheKey, fallback) {
+      if (cacheObj[url]) return cacheObj[url];
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        const ko = (data.names || []).find(n => n.language.name === 'ko');
+        const name = ko ? ko.name : fallback;
+        cacheObj[url] = name;
+        localStorage.setItem(cacheKey, JSON.stringify(cacheObj));
+        return name;
+      } catch {
+        return fallback;
       }
-
-      return `
-        <div onclick="openEditModal('${p.id}')" class="card-bg border ${p.inEntry ? 'border-amber-500/60 shadow-lg shadow-amber-500/5' : 'border-slate-700/80'} rounded-xl p-3.5 cursor-pointer hover:border-indigo-400 transition flex flex-col justify-between gap-2">
-          <div>
-            <div class="flex items-start justify-between gap-2 mb-1.5">
-              <div class="flex items-center flex-wrap gap-1.5">
-                <span class="font-extrabold text-base text-white">${p.name}</span>
-                ${typeBadges}
-                ${p.inEntry ? '<span class="text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded">엔트리</span>' : ''}
-              </div>
-              <div class="text-right shrink-0">
-                <div class="text-sm font-black text-amber-400">OVR ${p.ovr}</div>
-                <div class="text-[10px] text-slate-400">숙련 ${p.level} · ★${p.stars}</div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-6 gap-1 bg-[#0b1120]/80 rounded-lg p-1.5 text-center mb-2 border border-slate-800">
-              <div><div class="text-[9px] text-slate-500">HP</div><div class="text-xs font-bold text-slate-200">${p.stats.hp}</div></div>
-              <div><div class="text-[9px] text-slate-500">공격</div><div class="text-xs font-bold text-slate-200">${p.stats.atk}</div></div>
-              <div><div class="text-[9px] text-slate-500">방어</div><div class="text-xs font-bold text-slate-200">${p.stats.def}</div></div>
-              <div><div class="text-[9px] text-slate-500">특공</div><div class="text-xs font-bold text-slate-200">${p.stats.spa}</div></div>
-              <div><div class="text-[9px] text-slate-500">특방</div><div class="text-xs font-bold text-slate-200">${p.stats.spd}</div></div>
-              <div><div class="text-[9px] text-slate-500">스피드</div><div class="text-xs font-bold text-slate-200">${p.stats.spe}</div></div>
-            </div>
-
-            <div class="text-[11px] text-slate-300 space-y-0.5 mb-2">
-              <div><span class="text-slate-500">특성</span> <strong class="text-white">${p.ability}</strong> · <span class="text-slate-500">성격</span> <strong class="text-indigo-300">${p.nature}</strong></div>
-              <div><span class="text-slate-500">도구</span> <span class="text-slate-200">${p.item || '없음'}</span> · <span class="text-slate-500">${p.season}</span></div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-1 mb-2">
-              ${(p.moves || []).map(m => `<span class="bg-slate-800/90 border border-slate-700/80 text-[11px] font-medium px-2 py-1 rounded text-center text-slate-100 truncate">${m}</span>`).join('')}
-            </div>
-          </div>
-
-          <div class="pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
-            <span>노력 ${p.ev}/510 · 개체 ${p.iv}/186</span>
-            <span class="font-bold ${condColor}">컨디션 ${p.cond}</span>
-          </div>
-          ${p.memo ? `<div class="text-[11px] text-emerald-300/90 bg-emerald-950/30 border border-emerald-900/40 rounded px-2 py-1">${p.memo}</div>` : ''}
-        </div>
-      `;
     }
 
-    function renderSection(title, list, maxCount, badgeClass, compact) {
-      const gridCols = compact
-        ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
-        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
-      return `
-        <section>
-          <div class="flex items-center gap-2 mb-2.5">
-            <h2 class="text-sm font-black text-white">${title}</h2>
-            <span class="text-xs font-bold px-2 py-0.5 rounded-full ${badgeClass}">${list.length} / ${maxCount}</span>
-          </div>
-          ${list.length
-            ? `<div class="grid ${gridCols} gap-2.5">${list.map(p => renderCard(p, compact)).join('')}</div>`
-            : `<div class="border border-dashed border-slate-800 rounded-xl p-6 text-center text-xs text-slate-500">등록된 포켓몬이 없습니다.</div>`
+    // === 1. 포켓 매니저 세이브 파일(.json) 자동 불러오기 ===
+    async function importPokeManagerSave(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      e.target.value = '';
+
+      setLoading(true, '세이브 파일 읽는 중...');
+      try {
+        const text = await file.text();
+        const save = JSON.parse(text);
+        if (save.pid === undefined || !Array.isArray(save.trainers)) {
+          throw new Error('포켓 매니저 세이브 파일 형식이 아닙니다.');
+        }
+
+        const me = save.trainers.find(t => t.id === save.pid);
+        if (!me || !Array.isArray(me.mons)) {
+          throw new Error('내 트레이너 데이터를 찾을 수 없습니다.');
+        }
+
+        const lineupSet = new Set(save.lineup || []);
+        const newRoster = [];
+
+        for (let i = 0; i < me.mons.length; i++) {
+          const m = me.mons[i];
+          const dexId = (m.sp ?? 0) + 1;
+          setLoading(true, `포켓몬 데이터 변환 중 (${i + 1} / ${me.mons.length})...`);
+
+          const pokeRes = await fetch(`https://pokeapi.co/api/v2/pokemon/${dexId}`);
+          const pokeData = await pokeRes.json();
+
+          // 한글 이름
+          const koName = await fetchKoName(pokeData.species.url, speciesKoCache, SPECIES_CACHE_KEY, pokeData.name);
+
+          // 타입
+          const types = (pokeData.types || []).map(t => TYPE_KO[t.type.name] || t.type.name);
+
+          // 특성
+          const abIdx = typeof m.ab === 'number' ? m.ab : 0;
+          const abEntry = pokeData.abilities[abIdx] || pokeData.abilities[0];
+          const ability = abEntry ? await fetchKoName(abEntry.ability.url, speciesKoCache, SPECIES_CACHE_KEY, abEntry.ability.name) : '-';
+
+          // 기술 4개 매칭 (하이픈 제거 매칭)
+          const rawMoves = m.mv || [];
+          const movesKo = [];
+          for (const slug of rawMoves) {
+            const matched = (pokeData.moves || []).find(mv => mv.move.name.replace(/-/g, '') === slug.toLowerCase());
+            if (matched) {
+              const koMove = await fetchKoName(matched.move.url, moveKoCache, MOVE_CACHE_KEY, matched.move.name);
+              movesKo.push(koMove);
+            } else {
+              movesKo.push(slug);
+            }
           }
-        </section>
-      `;
-    }
 
-    function render() {
-      const compact = document.getElementById('compactToggle').checked;
-      const entryList = roster.filter(p => p.inEntry);
-      const tier1List = roster.filter(p => p.tier === 1);
-      const tier2List = roster.filter(p => p.tier === 2);
+          // 스탯 계산 (실전 Lv.50 기준 근사치)
+          const bs = {};
+          pokeData.stats.forEach(s => { bs[s.stat.name] = s.base_stat; });
+          const iv = m.iv || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+          const ev = m.ev || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+          const calcHP = (b, i, e) => Math.floor(((2 * b + i + Math.floor(e / 4)) * 50) / 100) + 60;
+          const calcSt = (b, i, e) => Math.floor(((2 * b + i + Math.floor(e / 4)) * 50) / 100) + 5;
 
-      document.getElementById('headerStats').innerHTML = `
-        <span>1군 <strong class="text-white">${tier1List.length} / 10</strong></span> ·
-        <span>2군 <strong class="text-white">${tier2List.length} / 20</strong></span> ·
-        <span>엔트리 <strong class="text-amber-400">${entryList.length} / 6</strong></span>
-      `;
+          const stats = {
+            hp: calcHP(bs.hp || 50, iv.hp || 0, ev.hp || 0),
+            atk: calcSt(bs.attack || 50, iv.atk || 0, ev.atk || 0),
+            def: calcSt(bs.defense || 50, iv.def || 0, ev.def || 0),
+            spa: calcSt(bs['special-attack'] || 50, iv.spa || 0, ev.spa || 0),
+            spd: calcSt(bs['special-defense'] || 50, iv.spd || 0, ev.spd || 0),
+            spe: calcSt(bs.speed || 50, iv.spe || 0, ev.spe || 0),
+          };
 
-      const main = document.getElementById('mainContent');
-      let html = '';
-      if (currentTab === 'all') {
-        html += renderSection('⭐ 엔트리 (선발)', entryList, 6, 'bg-amber-500/20 text-amber-300', compact);
-        html += renderSection('🔥 1군 로스터', tier1List, 10, 'bg-indigo-500/20 text-indigo-300', compact);
-        html += renderSection('🌱 2군 로스터', tier2List, 20, 'bg-slate-700 text-slate-300', compact);
-      } else if (currentTab === 'entry') {
-        html += renderSection('⭐ 엔트리 (선발)', entryList, 6, 'bg-amber-500/20 text-amber-300', false);
-      } else if (currentTab === 'tier1') {
-        html += renderSection('🔥 1군 로스터', tier1List, 10, 'bg-indigo-500/20 text-indigo-300', compact);
-      } else if (currentTab === 'tier2') {
-        html += renderSection('🌱 2군 로스터', tier2List, 20, 'bg-slate-700 text-slate-300', compact);
-      }
-      main.innerHTML = html;
-    }
+          const ivSum = (iv.hp||0)+(iv.atk||0)+(iv.def||0)+(iv.spa||0)+(iv.spd||0)+(iv.spe||0);
+          const evSum = (ev.hp||0)+(ev.atk||0)+(ev.def||0)+(ev.spa||0)+(ev.spd||0)+(ev.spe||0);
+          const ovr = Math.round((stats.hp + stats.atk + stats.def + stats.spa + stats.spd + stats.spe) / 6);
 
-    // === AI용 텍스트 포맷 생성 ===
-    function formatPokemonLine(p) {
-      const s = p.stats;
-      return `- **${p.name}** (${(p.types || []).join('/')}, 숙련 ${p.level}, OVR ${p.ovr}, ★${p.stars}) | 특성: ${p.ability} | 성격: ${p.nature} | 도구: ${p.item || '없음'} | 기술: [${(p.moves || []).join(', ')}] | 스탯(H/A/B/C/D/S): ${s.hp}/${s.atk}/${s.def}/${s.spa}/${s.spd}/${s.spe} | 노력 ${p.ev}/510, 개체 ${p.iv}/186, ${p.season}, 컨디션 ${p.cond} | 메모: ${p.memo || '-'}`;
-    }
+          // 노력치 계획 메모 자동 생성
+          let planMemo = '';
+          if (m.plan) {
+            const labels = { hp: 'HP', atk: '공격', def: '방어', spa: '특공', spd: '특방', spe: '스피드' };
+            planMemo = Object.entries(m.plan)
+              .filter(([, v]) => v >= 100)
+              .map(([k, v]) => `${labels[k]}${v}`)
+              .join('/');
+          }
 
-    function copyForAI() {
-      const entry = roster.filter(p => p.inEntry);
-      const t1 = roster.filter(p => p.tier === 1);
-      const t2 = roster.filter(p => p.tier === 2);
-
-      const text = [
-        `### 엔트리 (선발) (${entry.length}마리)`,
-        entry.length ? entry.map(formatPokemonLine).join('\n') : '- 없음',
-        '',
-        `### 1군 로스터 (${t1.length}마리)`,
-        t1.length ? t1.map(formatPokemonLine).join('\n') : '- 없음',
-        '',
-        `### 2군 로스터 (${t2.length}마리)`,
-        t2.length ? t2.map(formatPokemonLine).join('\n') : '- 없음',
-      ].join('\n');
-
-      navigator.clipboard.writeText(text).then(() => showToast('AI 질문용 로스터 텍스트가 복사되었습니다!'));
-    }
-
-    // === 텍스트 일괄 파서 ===
-    function openImportModal() {
-      document.getElementById('importTextarea').value = '';
-      document.getElementById('importModal').classList.remove('hidden');
-    }
-
-    function closeImportModal() {
-      document.getElementById('importModal').classList.add('hidden');
-    }
-
-    function parseLine(line) {
-      const nameMatch = line.match(/\*\*(.+?)\*\*\s*\((.+?)\)/);
-      if (!nameMatch) return null;
-
-      const name = nameMatch[1].trim();
-      const meta = nameMatch[2];
-      const types = meta.split(',')[0].trim().split('/').map(s => s.trim()).filter(Boolean);
-      const level = Number((meta.match(/숙련\s*(\d+)/) || [])[1] || 1);
-      const ovr = Number((meta.match(/OVR\s*(\d+)/) || [])[1] || 0);
-      const stars = Number((meta.match(/★\s*([\d.]+)/) || [])[1] || 3);
-
-      const getField = (label) => {
-        const m = line.match(new RegExp(`${label}\\s*:\\s*([^|\\n]+)`));
-        return m ? m[1].trim() : '';
-      };
-
-      const ability = getField('특성');
-      const nature = getField('성격');
-      const item = getField('도구') || '없음';
-      const movesRaw = (line.match(/기술\s*:\s*\[([^\]]*)\]/) || [])[1] || '';
-      const moves = movesRaw.split(',').map(s => s.trim()).filter(Boolean);
-
-      const statsRaw = (line.match(/스탯[^:]*:\s*([\d/]+)/) || [])[1] || '0/0/0/0/0/0';
-      const [hp, atk, def, spa, spd, spe] = statsRaw.split('/').map(n => Number(n) || 0);
-
-      const ev = Number((line.match(/노력\s*(\d+)/) || [])[1] || 0);
-      const iv = Number((line.match(/개체\s*(\d+)/) || [])[1] || 0);
-      const season = (line.match(/(\d+시즌(?:\([^)]+\))?)/) || [])[1] || '1시즌(성장기)';
-      const cond = Number((line.match(/컨디션\s*(\d+)/) || [])[1] || 100);
-      const memo = getField('메모');
-
-      return {
-        id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        name, types, level, ovr, stars, ability, nature, item, moves,
-        stats: { hp, atk, def, spa, spd, spe },
-        ev, iv, season, cond, memo: memo === '-' ? '' : memo
-      };
-    }
-
-    function runTextImport() {
-      const raw = document.getElementById('importTextarea').value;
-      const mode = document.querySelector('input[name="importMode"]:checked').value;
-      const lines = raw.split('\n');
-
-      let section = 'tier1';
-      const parsedMap = new Map();
-
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed) continue;
-        if (trimmed.startsWith('###')) {
-          if (trimmed.includes('엔트리')) section = 'entry';
-          else if (trimmed.includes('2군')) section = 'tier2';
-          else if (trimmed.includes('1군')) section = 'tier1';
-          continue;
+          newRoster.push({
+            id: 'pm_' + m.id,
+            dexId,
+            name: koName,
+            types,
+            tier: m.b2 ? 2 : 1,
+            inEntry: lineupSet.has(m.id),
+            level: m.lvl || 1,
+            ovr,
+            stars: m.stars || 3,
+            ability,
+            nature: NATURE_KO[m.nat] || m.nat || '보정 없음',
+            item: m.item || '없음',
+            moves: movesKo,
+            stats,
+            ev: evSum,
+            iv: ivSum,
+            season: `${(m.age ?? 0) + 1}시즌`,
+            cond: m.cond ?? 100,
+            memo: planMemo ? `계획: ${planMemo}` : ''
+          });
         }
-        const p = parseLine(trimmed);
-        if (!p) continue;
 
-        if (parsedMap.has(p.name)) {
-          const existing = parsedMap.get(p.name);
-          if (section === 'entry') existing.inEntry = true;
-          if (section === 'tier1') existing.tier = 1;
-          if (section === 'tier2') existing.tier = 2;
-        } else {
-          p.inEntry = (section === 'entry');
-          p.tier = (section === 'tier2') ? 2 : 1;
-          parsedMap.set(p.name, p);
-        }
+        roster = newRoster;
+        persist();
+        render();
+        showToast(`세이브 파일에서 ${newRoster.length}마리를 자동으로 불러왔습니다!`);
+      } catch (err) {
+        showToast(err.message || '세이브 파일 처리 중 오류가 발생했습니다.');
+      } finally {
+        setLoading(false);
       }
+    }
 
-      const incoming = Array.from(parsedMap.values());
-      if (!incoming.length) {
-        showToast('인식된 포켓몬이 없습니다. 형식을 확인해 주세요.');
+    // === 2. PokéAPI 기술풀 검색 & 클릭 등록 ===
+    async function loadPokeAPIMoves() {
+      const dexId = Number(document.getElementById('f-dex').value);
+      if (!dexId) {
+        showToast('도감번호를 먼저 입력해 주세요! (예: 팬텀 94, 거북왕 9)');
         return;
       }
 
-      if (mode === 'replace') {
-        roster = incoming;
-      } else {
-        incoming.forEach(np => {
-          const idx = roster.findIndex(op => op.name === np.name);
-          if (idx >= 0) {
-            np.id = roster[idx].id;
-            roster[idx] = np;
-          } else {
-            roster.push(np);
-          }
-        });
-      }
+      const box = document.getElementById('movePickerBox');
+      const status = document.getElementById('movePoolStatus');
+      const listEl = document.getElementById('movePoolList');
+      box.classList.remove('hidden');
+      listEl.innerHTML = '';
+      status.textContent = '기술풀 불러오는 중...';
 
-      persist();
-      render();
-      closeImportModal();
-      showToast(`${incoming.length}마리가 로스터에 반영되었습니다!`);
-    }
+      try {
+        const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${dexId}`);
+        if (!res.ok) throw new Error('도감번호를 찾을 수 없습니다.');
+        const data = await res.json();
 
-    // === 개별 추가/수정 ===
-    function openEditModal(id = null) {
-      const modal = document.getElementById('editModal');
-      const delBtn = document.getElementById('deleteBtn');
-      if (id) {
-        const p = roster.find(x => x.id === id);
-        if (!p) return;
-        document.getElementById('editModalTitle').textContent = `${p.name} 정보 수정`;
-        document.getElementById('f-id').value = p.id;
-        document.getElementById('f-name').value = p.name;
-        document.getElementById('f-types').value = (p.types || []).join('/');
-        document.getElementById('f-tier').value = p.tier;
-        document.getElementById('f-entry').checked = p.inEntry;
-        document.getElementById('f-level').value = p.level;
-        document.getElementById('f-ovr').value = p.ovr;
-        document.getElementById('f-stars').value = p.stars;
-        document.getElementById('f-ev').value = p.ev;
-        document.getElementById('f-iv').value = p.iv;
-        document.getElementById('f-cond').value = p.cond;
-        document.getElementById('f-ability').value = p.ability;
-        document.getElementById('f-nature').value = p.nature;
-        document.getElementById('f-item').value = p.item;
-        document.getElementById('f-season').value = p.season;
-        document.getElementById('f-hp').value = p.stats.hp;
-        document.getElementById('f-atk').value = p.stats.atk;
-        document.getElementById('f-def').value = p.stats.def;
-        document.getElementById('f-spa').value = p.stats.spa;
-        document.getElementById('f-spd').value = p.stats.spd;
-        document.getElementById('f-spe').value = p.stats.spe;
-        document.getElementById('f-moves').value = (p.moves || []).join(', ');
-        document.getElementById('f-memo').value = p.memo || '';
-        delBtn.classList.remove('hidden');
-      } else {
-        document.getElementById('editModalTitle').textContent = '새 포켓몬 추가';
-        document.getElementById('editForm').reset();
-        document.getElementById('f-id').value = '';
-        document.getElementById('f-cond').value = 100;
-        document.getElementById('f-stars').value = 3.5;
-        delBtn.classList.add('hidden');
-      }
-      modal.classList.remove('hidden');
-    }
+        // 스칼렛·바이올렛(scarlet-violet) 기준 우선 필터링, 없으면 전체 기술
+        let svMoves = data.moves.filter(m =>
+          m.version_group_details.some(v => v.version_group.name === 'scarlet-violet')
+        );
+        const modeLabel = svMoves.length > 0 ? 'SV 기준' : '전체 세대';
+        if (!svMoves.length) svMoves = data.moves;
 
-    function closeEditModal() {
-      document.getElementById('editModal').classList.add('hidden');
-    }
+        currentMovePool = svMoves.map(m => ({
+          en: m.move.name,
+          url: m.move.url,
+          ko: moveKoCache[m.move.url] || null
+        }));
 
-    function savePokemon(e) {
-      e.preventDefault();
-      const id = document.getElementById('f-id').value;
-      const obj = {
-        id: id || ('p_' + Date.now()),
-        name: document.getElementById('f-name').value.trim(),
-        types: document.getElementById('f-types').value.split('/').map(s => s.trim()).filter(Boolean),
-        tier: Number(document.getElementById('f-tier').value),
-        inEntry: document.getElementById('f-entry').checked,
-        level: Number(document.getElementById('f-level').value) || 1,
-        ovr: Number(document.getElementById('f-ovr').value) || 0,
-        stars: Number(document.getElementById('f-stars').value) || 3,
-        ev: Number(document.getElementById('f-ev').value) || 0,
-        iv: Number(document.getElementById('f-iv').value) || 0,
-        cond: Number(document.getElementById('f-cond').value) || 100,
-        ability: document.getElementById('f-ability').value.trim(),
-        nature: document.getElementById('f-nature').value.trim(),
-        item: document.getElementById('f-item').value.trim() || '없음',
-        season: document.getElementById('f-season').value.trim() || '1시즌(성장기)',
-        stats: {
-          hp: Number(document.getElementById('f-hp').value) || 0,
-          atk: Number(document.getElementById('f-atk').value) || 0,
-          def: Number(document.getElementById('f-def').value) || 0,
-          spa: Number(document.getElementById('f-spa').value) || 0,
-          spd: Number(document.getElementById('f-spd').value) || 0,
-          spe: Number(document.getElementById('f-spe').value) || 0,
-        },
-        moves: document.getElementById('f-moves').value.split(',').map(s => s.trim()).filter(Boolean),
-        memo: document.getElementById('f-memo').value.trim(),
-      };
+        filterMovePool();
 
-      if (id) {
-        const idx = roster.findIndex(x => x.id === id);
-        if (idx >= 0) roster[idx] = obj;
-      } else {
-        roster.push(obj);
-      }
-      persist();
-      render();
-      closeEditModal();
-      showToast('저장되었습니다.');
-    }
-
-    function deletePokemon() {
-      const id = document.getElementById('f-id').value;
-      roster = roster.filter(x => x.id !== id);
-      persist();
-      render();
-      closeEditModal();
-      showToast('삭제되었습니다.');
-    }
-
-    // === JSON 백업/불러오기 ===
-    function exportJSON() {
-      const blob = new Blob([JSON.stringify(roster, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'poke-roster.json';
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function importJSON(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          roster = JSON.parse(reader.result);
-          persist();
-          render();
-          showToast('JSON 파일을 불러왔습니다!');
-        } catch (err) {
-          showToast('올바른 JSON 파일이 아닙니다.');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    setTab('all');
-  </script>
-</body>
-</html>
+        // 캐시되지 않은 기술 한글명 백그라운드 배치 로딩
+        const missing = currentMovePool.filter(m => !m.ko);
+        const BATCH = 15;
+        for (let i = 0; i < missing.length; i += BATCH) {
+          status.
