@@ -172,10 +172,14 @@
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div><label class="block text-slate-400 mb-1">특성</label><input id="f-ability" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" /></div>
-          <div><label class="block text-slate-400 mb-1">성격</label><input id="f-nature" placeholder="조심 (특공↑ 공격↓)" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" /></div>
+          <div><label class="block text-slate-400 mb-1">특성 (수동 입력 시 보존됨)</label><input id="f-ability" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" /></div>
+          <div>
+            <label class="block text-slate-400 mb-1">성격 (수동 입력 시 보존됨)</label>
+            <input id="f-nature" list="natureOptions" placeholder="조심 (특공↑ 공격↓)" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+            <datalist id="natureOptions"></datalist>
+          </div>
           <div><label class="block text-slate-400 mb-1">지닌 물건</label><input id="f-item" placeholder="없음" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" /></div>
-          <div><label class="block text-slate-400 mb-1">시즌/단계</label><input id="f-season" placeholder="1시즌(성장기)" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" /></div>
+          <div><label class="block text-slate-400 mb-1">시즌/단계</label><input id="f-season" placeholder="1시즌" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" /></div>
         </div>
 
         <div>
@@ -229,9 +233,10 @@
   <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl"></div>
 
   <script>
-    const STORAGE_KEY = 'poke_roster_v4';
+    const STORAGE_KEY = 'poke_roster_v5';
     const MOVE_CACHE_KEY = 'poke_move_ko_cache_v1';
     const SPECIES_CACHE_KEY = 'poke_species_ko_cache_v1';
+    const UNSET_NATURE = '성격 미지정 (클릭해 입력)';
     let currentTab = 'all';
     let currentMovePool = [];
 
@@ -241,6 +246,28 @@
     // 포켓 매니저 전용 구세대/커스텀 특성 보정 테이블 (도감번호: [ab 0, ab 1, ab 2])
     const PM_ABILITY_OVERRIDES = {
       94: ['저주받은바디', '부유'], // 팬텀
+    };
+
+    // 진화 전 알기술 등 현재 진화형 기술풀에 없는 기술 한글 보정
+    const MOVE_KO_OVERRIDES = {
+      waterspout: '해수스파우팅',
+      sleeppowder: '수면가루',
+      quiverdance: '나비춤',
+      bugbuzz: '벌레의야단법석',
+      nastyplot: '나쁜음모',
+      sludgewave: '오물웨이브',
+      sludgebomb: '오물폭탄',
+      gigadrain: '기가드레인',
+      leechseed: '씨뿌리기',
+      stealthrock: '스텔스록',
+      brickbreak: '깨뜨리다',
+      rockslide: '스톤샤워',
+      shellsmash: '껍질깨기',
+      aurasphere: '파동탄',
+      darkpulse: '악의파동',
+      flashcannon: '러스터캐논',
+      lifedew: '생명의물방울',
+      chillingwater: '찬물끼얹기'
     };
 
     // Showdown 도구 ID 한글 변환
@@ -272,6 +299,17 @@
       Docile: '온순 (무보정)', Serious: '성실 (무보정)', Bashful: '수줍음 (무보정)', Quirky: '변덕 (무보정)'
     };
 
+    // 성격별 스탯 보정 (1.1 / 0.9)
+    const NATURE_MODS = {
+      '고집': { up: 'atk', dn: 'spa' }, '명랑': { up: 'spe', dn: 'spa' }, '조심': { up: 'spa', dn: 'atk' },
+      '겁쟁이': { up: 'spe', dn: 'atk' }, '대담': { up: 'def', dn: 'atk' }, '장난꾸러기': { up: 'def', dn: 'spa' },
+      '차분': { up: 'spd', dn: 'atk' }, '신중': { up: 'spd', dn: 'spa' }, '용감': { up: 'atk', dn: 'spe' },
+      '냉정': { up: 'spa', dn: 'spe' }, '무사태평': { up: 'def', dn: 'spe' }, '건방': { up: 'spd', dn: 'spe' },
+      '의젓': { up: 'spa', dn: 'def' }, '덜렁': { up: 'spa', dn: 'spd' }, '성급': { up: 'spe', dn: 'def' },
+      '천진난만': { up: 'spe', dn: 'spd' }, '외로움': { up: 'atk', dn: 'def' }, '개구쟁이': { up: 'atk', dn: 'spd' },
+      '얌전': { up: 'spd', dn: 'def' }, '촐랑': { up: 'def', dn: 'spd' }
+    };
+
     const TYPE_COLORS = {
       '노말': 'bg-slate-500 text-white', '불꽃': 'bg-orange-600 text-white', '물': 'bg-blue-600 text-white',
       '전기': 'bg-yellow-500 text-slate-950', '풀': 'bg-emerald-600 text-white', '얼음': 'bg-cyan-400 text-slate-950',
@@ -281,26 +319,55 @@
       '악': 'bg-zinc-700 text-white', '강철': 'bg-slate-400 text-slate-950', '페어리': 'bg-pink-300 text-slate-950'
     };
 
+    // 기본 로스터 (팬텀 의젓, 탕구리 피뢰침, 이상해씨 건방 사전 반영)
     const DEFAULT_ROSTER = [
       {
-        id: 'p1', dexId: 8, name: '어니부기', types: ['물'], tier: 1, inEntry: true,
+        id: 'pm_1460', dexId: 8, name: '어니부기', types: ['물'], tier: 1, inEntry: true,
         level: 20, ovr: 96, stars: 4, ability: '급류', nature: '조심 (특공↑ 공격↓)', item: '없음',
         moves: ['해수스파우팅', '냉동빔', '방어', '파도타기'],
-        stats: { hp: 138, atk: 82, def: 100, spa: 84, spd: 96, spe: 74 },
+        stats: { hp: 138, atk: 82, def: 100, spa: 88, spd: 96, spe: 74 },
         ev: 87, iv: 158, season: '1시즌', cond: 100,
         memo: '계획: HP252/특공252'
       },
       {
-        id: 'p2', dexId: 94, name: '팬텀', types: ['고스트', '독'], tier: 1, inEntry: true,
-        level: 40, ovr: 117, stars: 3, ability: '부유', nature: '의젓 (특공↑ 방어↓)', item: '없음',
+        id: 'pm_1461', dexId: 94, name: '팬텀', types: ['고스트', '독'], tier: 1, inEntry: true,
+        level: 40, ovr: 118, stars: 3, ability: '부유', nature: '의젓 (특공↑ 방어↓)', item: '없음',
         moves: ['섀도볼', '오물웨이브', '에너지볼', '나쁜음모'],
-        stats: { hp: 128, atk: 109, def: 76, spa: 148, spd: 90, spe: 152 },
+        stats: { hp: 128, atk: 109, def: 76, spa: 151, spd: 90, spe: 152 },
         ev: 474, iv: 128, season: '6시즌', cond: 78,
         memo: '계획: 특공252/스피드252'
+      },
+      {
+        id: 'pm_1471', dexId: 12, name: '버터플', types: ['벌레', '비행'], tier: 1, inEntry: true,
+        level: 29, ovr: 95, stars: 3, ability: '복안', nature: '겁쟁이 (스피드↑ 공격↓)', item: '없음',
+        moves: ['벌레의야단법석', '나비춤', '에어슬래시', '수면가루'],
+        stats: { hp: 151, atk: 62, def: 66, spa: 107, spd: 95, spe: 87 },
+        ev: 216, iv: 127, season: '3시즌', cond: 100,
+        memo: '계획: 특공252/스피드252'
+      },
+      {
+        id: 'pm_1473', dexId: 104, name: '탕구리', types: ['땅'], tier: 1, inEntry: true,
+        level: 25, ovr: 81, stars: 3, ability: '피뢰침', nature: '고집 (공격↑ 특공↓)', item: '없음',
+        moves: ['지진', '스텔스록', '깨뜨리다', '스톤샤워'],
+        stats: { hp: 132, atk: 70, def: 111, spa: 54, spd: 66, spe: 50 },
+        ev: 122, iv: 131, season: '2시즌', cond: 100,
+        memo: '계획: HP252/공격252'
+      },
+      {
+        id: 'pm_2242', dexId: 1, name: '이상해씨', types: ['풀', '독'], tier: 1, inEntry: true,
+        level: 15, ovr: 75, stars: 1, ability: '심록', nature: '건방 (특방↑ 스피드↓)', item: '없음',
+        moves: ['기가드레인', '오물폭탄', '광합성', '씨뿌리기'],
+        stats: { hp: 124, atk: 58, def: 57, spa: 78, spd: 72, spe: 58 },
+        ev: 155, iv: 51, season: '2시즌', cond: 100,
+        memo: '계획: HP252/특공252'
       }
     ];
 
     let roster = loadRoster();
+
+    // 성격 datalist 채우기
+    document.getElementById('natureOptions').innerHTML = Object.values(NATURE_KO)
+      .map(v => `<option value="${v}"></option>`).join('');
 
     function loadRoster() {
       try {
@@ -323,7 +390,7 @@
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 2600);
+      setTimeout(() => t.classList.add('hidden'), 2800);
     }
 
     async function fetchKoName(url, cacheObj, cacheKey, fallback) {
@@ -341,7 +408,7 @@
       }
     }
 
-    // === 1. 포켓 매니저 세이브 파일(.json) 불러오기 ===
+    // === 1. 포켓 매니저 세이브 파일(.json) 스마트 불러오기 ===
     async function importPokeManagerSave(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -360,11 +427,16 @@
         }
 
         const lineupSet = new Set(save.lineup || []);
+        const existingMap = new Map(roster.map(p => [p.id, p]));
         const newRoster = [];
+        let unsetCount = 0;
 
         for (let i = 0; i < me.mons.length; i++) {
           const m = me.mons[i];
+          const pmId = 'pm_' + m.id;
+          const prev = existingMap.get(pmId);
           const dexId = (m.sp ?? 0) + 1;
+
           setLoading(true, `포켓몬 데이터 변환 중 (${i + 1} / ${me.mons.length})...`);
 
           const pokeRes = await fetch(`https://pokeapi.co/api/v2/pokemon/${dexId}`);
@@ -373,44 +445,75 @@
           const koName = await fetchKoName(pokeData.species.url, speciesKoCache, SPECIES_CACHE_KEY, pokeData.name);
           const types = (pokeData.types || []).map(t => TYPE_KO[t.type.name] || t.type.name);
 
-          // 특성 변환 (포켓 매니저 커스텀 보정 테이블 우선 적용)
-          const abIdx = typeof m.ab === 'number' ? m.ab : 0;
+          // 1) 특성: 세이브에 ab가 있으면 반영, 없으면 기존 수동 입력값 보존
           let ability = '-';
-          if (PM_ABILITY_OVERRIDES[dexId] && PM_ABILITY_OVERRIDES[dexId][abIdx]) {
-            ability = PM_ABILITY_OVERRIDES[dexId][abIdx];
+          if (typeof m.ab === 'number') {
+            if (PM_ABILITY_OVERRIDES[dexId] && PM_ABILITY_OVERRIDES[dexId][m.ab]) {
+              ability = PM_ABILITY_OVERRIDES[dexId][m.ab];
+            } else {
+              const abEntry = pokeData.abilities[m.ab] || pokeData.abilities[0];
+              if (abEntry) {
+                ability = await fetchKoName(abEntry.ability.url, speciesKoCache, SPECIES_CACHE_KEY, abEntry.ability.name);
+              }
+            }
+          } else if (prev && prev.ability && prev.ability !== '-') {
+            ability = prev.ability;
           } else {
-            const abEntry = pokeData.abilities[abIdx] || pokeData.abilities[0];
+            const abEntry = pokeData.abilities[0];
             if (abEntry) {
               ability = await fetchKoName(abEntry.ability.url, speciesKoCache, SPECIES_CACHE_KEY, abEntry.ability.name);
             }
           }
 
-          // 기술 4개 매칭
+          // 2) 성격: 세이브에 nat가 있으면 반영, 없으면 기존 수동 입력값 보존
+          let nature = UNSET_NATURE;
+          if (m.nat) {
+            nature = NATURE_KO[m.nat] || m.nat;
+          } else if (prev && prev.nature && prev.nature !== UNSET_NATURE && prev.nature !== '보정 없음') {
+            nature = prev.nature;
+          } else {
+            unsetCount++;
+          }
+
+          // 3) 기술 4개 매칭 (보정 테이블 우선 -> PokéAPI 기술풀 -> 직접 조회)
           const movesKo = [];
           for (const slug of (m.mv || [])) {
-            const matched = (pokeData.moves || []).find(mv => mv.move.name.replace(/-/g, '') === slug.toLowerCase());
+            const low = slug.toLowerCase();
+            if (MOVE_KO_OVERRIDES[low]) {
+              movesKo.push(MOVE_KO_OVERRIDES[low]);
+              continue;
+            }
+            const matched = (pokeData.moves || []).find(mv => mv.move.name.replace(/-/g, '') === low);
             if (matched) {
               movesKo.push(await fetchKoName(matched.move.url, moveKoCache, MOVE_CACHE_KEY, matched.move.name));
             } else {
-              movesKo.push(slug);
+              movesKo.push(await fetchKoName(`https://pokeapi.co/api/v2/move/${low}`, moveKoCache, MOVE_CACHE_KEY, slug));
             }
           }
 
-          // 스탯 계산 (Lv.50 근사)
+          // 4) 스탯 계산 (Lv.50 기준 + 성격 1.1 / 0.9 보정 적용)
           const bs = {};
           pokeData.stats.forEach(s => { bs[s.stat.name] = s.base_stat; });
           const iv = m.iv || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
           const ev = m.ev || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+          const natKey = nature.split(' ')[0];
+          const mod = NATURE_MODS[natKey] || {};
+
           const calcHP = (b, i, e) => Math.floor(((2 * b + i + Math.floor(e / 4)) * 50) / 100) + 60;
-          const calcSt = (b, i, e) => Math.floor(((2 * b + i + Math.floor(e / 4)) * 50) / 100) + 5;
+          const calcSt = (b, i, e, statName) => {
+            let val = Math.floor(((2 * b + i + Math.floor(e / 4)) * 50) / 100) + 5;
+            if (mod.up === statName) val = Math.floor(val * 1.1);
+            if (mod.dn === statName) val = Math.floor(val * 0.9);
+            return val;
+          };
 
           const stats = {
             hp: calcHP(bs.hp || 50, iv.hp || 0, ev.hp || 0),
-            atk: calcSt(bs.attack || 50, iv.atk || 0, ev.atk || 0),
-            def: calcSt(bs.defense || 50, iv.def || 0, ev.def || 0),
-            spa: calcSt(bs['special-attack'] || 50, iv.spa || 0, ev.spa || 0),
-            spd: calcSt(bs['special-defense'] || 50, iv.spd || 0, ev.spd || 0),
-            spe: calcSt(bs.speed || 50, iv.spe || 0, ev.spe || 0),
+            atk: calcSt(bs.attack || 50, iv.atk || 0, ev.atk || 0, 'atk'),
+            def: calcSt(bs.defense || 50, iv.def || 0, ev.def || 0, 'def'),
+            spa: calcSt(bs['special-attack'] || 50, iv.spa || 0, ev.spa || 0, 'spa'),
+            spd: calcSt(bs['special-defense'] || 50, iv.spd || 0, ev.spd || 0, 'spd'),
+            spe: calcSt(bs.speed || 50, iv.spe || 0, ev.spe || 0, 'spe'),
           };
 
           const ivSum = (iv.hp||0)+(iv.atk||0)+(iv.def||0)+(iv.spa||0)+(iv.spd||0)+(iv.spe||0);
@@ -424,7 +527,7 @@
           }
 
           newRoster.push({
-            id: 'pm_' + m.id,
+            id: pmId,
             dexId,
             name: koName,
             types,
@@ -434,7 +537,7 @@
             ovr,
             stars: m.stars || 3,
             ability,
-            nature: NATURE_KO[m.nat] || m.nat || '보정 없음',
+            nature,
             item: m.item ? (ITEM_KO[m.item.toLowerCase()] || m.item) : '없음',
             moves: movesKo,
             stats,
@@ -442,14 +545,16 @@
             iv: ivSum,
             season: `${(m.age ?? 0) + 1}시즌`,
             cond: m.cond ?? 100,
-            memo: planMemo ? `계획: ${planMemo}` : ''
+            memo: planMemo ? `계획: ${planMemo}` : (prev?.memo || '')
           });
         }
 
         roster = newRoster;
         persist();
         render();
-        showToast(`세이브 파일에서 ${newRoster.length}마리를 불러왔습니다!`);
+        showToast(unsetCount > 0
+          ? `${newRoster.length}마리 반영 완료! (신규 ${unsetCount}마리는 성격을 1회 입력해 주세요)`
+          : `${newRoster.length}마리 반영 완료! (기존 수동 성격·특성 보존됨)`);
       } catch (err) {
         showToast(err.message || '세이브 파일 처리 중 오류가 발생했습니다.');
       } finally {
@@ -566,6 +671,7 @@
         return `<span class="type-badge ${cls}">${t}</span>`;
       }).join('');
       const condColor = p.cond >= 85 ? 'text-emerald-400' : p.cond >= 70 ? 'text-amber-400' : 'text-rose-400';
+      const isUnsetNature = p.nature === UNSET_NATURE;
 
       if (compact) {
         return `
@@ -581,7 +687,7 @@
               <span>숙련 ${p.level}</span>
               <span class="text-amber-300">★${p.stars}</span>
               <span>${p.ability}</span>
-              <span class="text-indigo-300">${p.nature.split(' ')[0]}</span>
+              <span class="${isUnsetNature ? 'text-rose-400 font-bold' : 'text-indigo-300'}">${isUnsetNature ? '성격 미지정' : p.nature.split(' ')[0]}</span>
               <span class="${condColor}">컨${p.cond}</span>
             </div>
             <div class="flex flex-wrap gap-1 mb-1">
@@ -617,7 +723,7 @@
             </div>
 
             <div class="text-[11px] text-slate-300 space-y-0.5 mb-2">
-              <div><span class="text-slate-500">특성</span> <strong class="text-white">${p.ability}</strong> · <span class="text-slate-500">성격</span> <strong class="text-indigo-300">${p.nature}</strong></div>
+              <div><span class="text-slate-500">특성</span> <strong class="text-white">${p.ability}</strong> · <span class="text-slate-500">성격</span> <strong class="${isUnsetNature ? 'text-rose-400 underline' : 'text-indigo-300'}">${p.nature}</strong></div>
               <div><span class="text-slate-500">도구</span> <span class="text-slate-200">${p.item || '없음'}</span> · <span class="text-slate-500">${p.season}</span></div>
             </div>
 
@@ -794,7 +900,7 @@
         document.getElementById('f-iv').value = p.iv;
         document.getElementById('f-cond').value = p.cond;
         document.getElementById('f-ability').value = p.ability;
-        document.getElementById('f-nature').value = p.nature;
+        document.getElementById('f-nature').value = p.nature === UNSET_NATURE ? '' : p.nature;
         document.getElementById('f-item').value = p.item;
         document.getElementById('f-season').value = p.season;
         document.getElementById('f-hp').value = p.stats.hp;
@@ -836,7 +942,7 @@
         iv: Number(document.getElementById('f-iv').value) || 0,
         cond: Number(document.getElementById('f-cond').value) || 100,
         ability: document.getElementById('f-ability').value.trim(),
-        nature: document.getElementById('f-nature').value.trim(),
+        nature: document.getElementById('f-nature').value.trim() || UNSET_NATURE,
         item: document.getElementById('f-item').value.trim() || '없음',
         season: document.getElementById('f-season').value.trim() || '1시즌',
         stats: {
