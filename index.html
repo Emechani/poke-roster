@@ -508,4 +508,406 @@
         const missing = currentMovePool.filter(m => !m.ko);
         const BATCH = 15;
         for (let i = 0; i < missing.length; i += BATCH) {
-          status.
+          status.textContent = `${modeLabel} 번역 중 (${Math.min(i + BATCH, missing.length)}/${missing.length})`;
+          await Promise.all(missing.slice(i, i + BATCH).map(async item => {
+            item.ko = await fetchKoName(item.url, moveKoCache, MOVE_CACHE_KEY, item.en);
+          }));
+          filterMovePool();
+        }
+        status.textContent = `${modeLabel} 총 ${currentMovePool.length}개 완료`;
+      } catch (err) {
+        status.textContent = '불러오기 실패';
+        showToast(err.message);
+      }
+    }
+
+    function filterMovePool() {
+      const q = (document.getElementById('moveSearchInput').value || '').trim().toLowerCase();
+      const currentMoves = document.getElementById('f-moves').value.split(',').map(s => s.trim()).filter(Boolean);
+      const listEl = document.getElementById('movePoolList');
+
+      const filtered = currentMovePool.filter(m => {
+        const ko = (m.ko || '').toLowerCase();
+        return !q || ko.includes(q) || m.en.includes(q);
+      });
+
+      listEl.innerHTML = filtered.map(m => {
+        const label = m.ko || m.en;
+        const selected = currentMoves.includes(label);
+        return `
+          <button type="button" onclick="toggleMoveChoice('${label.replace(/'/g, "\\'")}')"
+            class="px-2 py-1 rounded text-[11px] font-medium border transition ${
+              selected
+                ? 'bg-emerald-600 border-emerald-400 text-white font-bold'
+                : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
+            }">
+            ${selected ? '✓ ' : ''}${label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleMoveChoice(moveName) {
+      const input = document.getElementById('f-moves');
+      let list = input.value.split(',').map(s => s.trim()).filter(Boolean);
+      if (list.includes(moveName)) {
+        list = list.filter(x => x !== moveName);
+      } else {
+        if (list.length >= 4) {
+          showToast('기술은 최대 4개까지 선택할 수 있습니다. 기존 기술을 먼저 해제하세요.');
+          return;
+        }
+        list.push(moveName);
+      }
+      input.value = list.join(', ');
+      filterMovePool();
+    }
+
+    // === UI 렌더링 ===
+    function setTab(tab) {
+      currentTab = tab;
+      ['all', 'entry', 'tier1', 'tier2'].forEach(k => {
+        const el = document.getElementById(`tab-${k}`);
+        el.className = k === tab
+          ? 'px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black transition'
+          : 'px-3 py-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition';
+      });
+      render();
+    }
+
+    function toggleScreenshotMode() {
+      document.body.classList.toggle('screenshot-mode');
+      document.getElementById('exitShotBtn').classList.toggle('hidden');
+    }
+
+    function renderCard(p, compact) {
+      const typeBadges = (p.types || []).map(t => {
+        const cls = TYPE_COLORS[t] || 'bg-slate-600 text-white';
+        return `<span class="type-badge ${cls}">${t}</span>`;
+      }).join('');
+      const condColor = p.cond >= 85 ? 'text-emerald-400' : p.cond >= 70 ? 'text-amber-400' : 'text-rose-400';
+
+      if (compact) {
+        return `
+          <div onclick="openEditModal('${p.id}')" class="card-bg border ${p.inEntry ? 'border-amber-500/60' : 'border-slate-700/80'} rounded-xl p-2.5 cursor-pointer hover:border-indigo-400 transition">
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="font-bold text-sm text-white truncate">${p.name}</span>
+                ${typeBadges}
+              </div>
+              <span class="text-xs font-black text-amber-400 shrink-0">OVR ${p.ovr}</span>
+            </div>
+            <div class="text-[11px] text-slate-300 flex flex-wrap gap-x-2 gap-y-0.5 mb-1">
+              <span>숙련 ${p.level}</span>
+              <span class="text-amber-300">★${p.stars}</span>
+              <span>${p.ability}</span>
+              <span class="text-indigo-300">${p.nature.split(' ')[0]}</span>
+              <span class="${condColor}">컨${p.cond}</span>
+            </div>
+            <div class="flex flex-wrap gap-1 mb-1">
+              ${(p.moves || []).map(m => `<span class="bg-slate-800/90 border border-slate-700 text-[10px] px-1.5 py-0.5 rounded text-slate-200">${m}</span>`).join('')}
+            </div>
+            ${p.memo ? `<div class="text-[10px] text-slate-400 truncate">${p.memo}</div>` : ''}
+          </div>
+        `;
+      }
+
+      return `
+        <div onclick="openEditModal('${p.id}')" class="card-bg border ${p.inEntry ? 'border-amber-500/60 shadow-lg shadow-amber-500/5' : 'border-slate-700/80'} rounded-xl p-3.5 cursor-pointer hover:border-indigo-400 transition flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-1.5">
+              <div class="flex items-center flex-wrap gap-1.5">
+                <span class="font-extrabold text-base text-white">${p.name}</span>
+                ${typeBadges}
+                ${p.inEntry ? '<span class="text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded">엔트리</span>' : ''}
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-sm font-black text-amber-400">OVR ${p.ovr}</div>
+                <div class="text-[10px] text-slate-400">숙련 ${p.level} · ★${p.stars}</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-6 gap-1 bg-[#0b1120]/80 rounded-lg p-1.5 text-center mb-2 border border-slate-800">
+              <div><div class="text-[9px] text-slate-500">HP</div><div class="text-xs font-bold text-slate-200">${p.stats.hp}</div></div>
+              <div><div class="text-[9px] text-slate-500">공격</div><div class="text-xs font-bold text-slate-200">${p.stats.atk}</div></div>
+              <div><div class="text-[9px] text-slate-500">방어</div><div class="text-xs font-bold text-slate-200">${p.stats.def}</div></div>
+              <div><div class="text-[9px] text-slate-500">특공</div><div class="text-xs font-bold text-slate-200">${p.stats.spa}</div></div>
+              <div><div class="text-[9px] text-slate-500">특방</div><div class="text-xs font-bold text-slate-200">${p.stats.spd}</div></div>
+              <div><div class="text-[9px] text-slate-500">스피드</div><div class="text-xs font-bold text-slate-200">${p.stats.spe}</div></div>
+            </div>
+
+            <div class="text-[11px] text-slate-300 space-y-0.5 mb-2">
+              <div><span class="text-slate-500">특성</span> <strong class="text-white">${p.ability}</strong> · <span class="text-slate-500">성격</span> <strong class="text-indigo-300">${p.nature}</strong></div>
+              <div><span class="text-slate-500">도구</span> <span class="text-slate-200">${p.item || '없음'}</span> · <span class="text-slate-500">${p.season}</span></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1 mb-2">
+              ${(p.moves || []).map(m => `<span class="bg-slate-800/90 border border-slate-700/80 text-[11px] font-medium px-2 py-1 rounded text-center text-slate-100 truncate">${m}</span>`).join('')}
+            </div>
+          </div>
+
+          <div class="pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+            <span>노력 ${p.ev}/510 · 개체 ${p.iv}/186</span>
+            <span class="font-bold ${condColor}">컨디션 ${p.cond}</span>
+          </div>
+          ${p.memo ? `<div class="text-[11px] text-emerald-300/90 bg-emerald-950/30 border border-emerald-900/40 rounded px-2 py-1">${p.memo}</div>` : ''}
+        </div>
+      `;
+    }
+
+    function renderSection(title, list, maxCount, badgeClass, compact) {
+      const gridCols = compact
+        ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
+        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
+      return `
+        <section>
+          <div class="flex items-center gap-2 mb-2.5">
+            <h2 class="text-sm font-black text-white">${title}</h2>
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full ${badgeClass}">${list.length} / ${maxCount}</span>
+          </div>
+          ${list.length
+            ? `<div class="grid ${gridCols} gap-2.5">${list.map(p => renderCard(p, compact)).join('')}</div>`
+            : `<div class="border border-dashed border-slate-800 rounded-xl p-6 text-center text-xs text-slate-500">등록된 포켓몬이 없습니다.</div>`
+          }
+        </section>
+      `;
+    }
+
+    function render() {
+      const compact = document.getElementById('compactToggle').checked;
+      const entryList = roster.filter(p => p.inEntry);
+      const tier1List = roster.filter(p => p.tier === 1);
+      const tier2List = roster.filter(p => p.tier === 2);
+
+      document.getElementById('headerStats').innerHTML = `
+        <span>1군 <strong class="text-white">${tier1List.length} / 10</strong></span> ·
+        <span>2군 <strong class="text-white">${tier2List.length} / 20</strong></span> ·
+        <span>엔트리 <strong class="text-amber-400">${entryList.length} / 6</strong></span>
+      `;
+
+      const main = document.getElementById('mainContent');
+      let html = '';
+      if (currentTab === 'all') {
+        html += renderSection('⭐ 엔트리 (선발)', entryList, 6, 'bg-amber-500/20 text-amber-300', compact);
+        html += renderSection('🔥 1군 로스터', tier1List, 10, 'bg-indigo-500/20 text-indigo-300', compact);
+        html += renderSection('🌱 2군 로스터', tier2List, 20, 'bg-slate-700 text-slate-300', compact);
+      } else if (currentTab === 'entry') {
+        html += renderSection('⭐ 엔트리 (선발)', entryList, 6, 'bg-amber-500/20 text-amber-300', false);
+      } else if (currentTab === 'tier1') {
+        html += renderSection('🔥 1군 로스터', tier1List, 10, 'bg-indigo-500/20 text-indigo-300', compact);
+      } else if (currentTab === 'tier2') {
+        html += renderSection('🌱 2군 로스터', tier2List, 20, 'bg-slate-700 text-slate-300', compact);
+      }
+      main.innerHTML = html;
+    }
+
+    // === AI용 복사 & 텍스트 일괄 등록 ===
+    function formatPokemonLine(p) {
+      const s = p.stats;
+      return `- **${p.name}** (${(p.types || []).join('/')}, 숙련 ${p.level}, OVR ${p.ovr}, ★${p.stars}) | 특성: ${p.ability} | 성격: ${p.nature} | 도구: ${p.item || '없음'} | 기술: [${(p.moves || []).join(', ')}] | 스탯(H/A/B/C/D/S): ${s.hp}/${s.atk}/${s.def}/${s.spa}/${s.spd}/${s.spe} | 노력 ${p.ev}/510, 개체 ${p.iv}/186, ${p.season}, 컨디션 ${p.cond} | 메모: ${p.memo || '-'}`;
+    }
+
+    function copyForAI() {
+      const entry = roster.filter(p => p.inEntry);
+      const t1 = roster.filter(p => p.tier === 1);
+      const t2 = roster.filter(p => p.tier === 2);
+      const text = [
+        `### 엔트리 (선발) (${entry.length}마리)`, entry.length ? entry.map(formatPokemonLine).join('\n') : '- 없음', '',
+        `### 1군 로스터 (${t1.length}마리)`, t1.length ? t1.map(formatPokemonLine).join('\n') : '- 없음', '',
+        `### 2군 로스터 (${t2.length}마리)`, t2.length ? t2.map(formatPokemonLine).join('\n') : '- 없음',
+      ].join('\n');
+      navigator.clipboard.writeText(text).then(() => showToast('AI 질문용 로스터 텍스트가 복사되었습니다!'));
+    }
+
+    function openImportModal() {
+      document.getElementById('importTextarea').value = '';
+      document.getElementById('importModal').classList.remove('hidden');
+    }
+    function closeImportModal() { document.getElementById('importModal').classList.add('hidden'); }
+
+    function parseLine(line) {
+      const nameMatch = line.match(/\*\*(.+?)\*\*\s*\((.+?)\)/);
+      if (!nameMatch) return null;
+      const name = nameMatch[1].trim();
+      const meta = nameMatch[2];
+      const types = meta.split(',')[0].trim().split('/').map(s => s.trim()).filter(Boolean);
+      const level = Number((meta.match(/숙련\s*(\d+)/) || [])[1] || 1);
+      const ovr = Number((meta.match(/OVR\s*(\d+)/) || [])[1] || 0);
+      const stars = Number((meta.match(/★\s*([\d.]+)/) || [])[1] || 3);
+      const getField = (label) => (line.match(new RegExp(`${label}\\s*:\\s*([^|\\n]+)`)) || [])[1]?.trim() || '';
+      const moves = ((line.match(/기술\s*:\s*\[([^\]]*)\]/) || [])[1] || '').split(',').map(s => s.trim()).filter(Boolean);
+      const [hp, atk, def, spa, spd, spe] = ((line.match(/스탯[^:]*:\s*([\d/]+)/) || [])[1] || '0/0/0/0/0/0').split('/').map(n => Number(n) || 0);
+      return {
+        id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name, types, level, ovr, stars,
+        ability: getField('특성'), nature: getField('성격'), item: getField('도구') || '없음', moves,
+        stats: { hp, atk, def, spa, spd, spe },
+        ev: Number((line.match(/노력\s*(\d+)/) || [])[1] || 0),
+        iv: Number((line.match(/개체\s*(\d+)/) || [])[1] || 0),
+        season: (line.match(/(\d+시즌(?:\([^)]+\))?)/) || [])[1] || '1시즌(성장기)',
+        cond: Number((line.match(/컨디션\s*(\d+)/) || [])[1] || 100),
+        memo: getField('메모') === '-' ? '' : getField('메모')
+      };
+    }
+
+    function runTextImport() {
+      const raw = document.getElementById('importTextarea').value;
+      const mode = document.querySelector('input[name="importMode"]:checked').value;
+      let section = 'tier1';
+      const parsedMap = new Map();
+      for (const line of raw.split('\n')) {
+        const t = line.trim();
+        if (!t) continue;
+        if (t.startsWith('###')) {
+          if (t.includes('엔트리')) section = 'entry';
+          else if (t.includes('2군')) section = 'tier2';
+          else if (t.includes('1군')) section = 'tier1';
+          continue;
+        }
+        const p = parseLine(t);
+        if (!p) continue;
+        if (parsedMap.has(p.name)) {
+          const ex = parsedMap.get(p.name);
+          if (section === 'entry') ex.inEntry = true;
+          if (section === 'tier1') ex.tier = 1;
+          if (section === 'tier2') ex.tier = 2;
+        } else {
+          p.inEntry = (section === 'entry');
+          p.tier = (section === 'tier2') ? 2 : 1;
+          parsedMap.set(p.name, p);
+        }
+      }
+      const incoming = Array.from(parsedMap.values());
+      if (!incoming.length) return showToast('인식된 포켓몬이 없습니다.');
+      if (mode === 'replace') roster = incoming;
+      else {
+        incoming.forEach(np => {
+          const idx = roster.findIndex(op => op.name === np.name);
+          if (idx >= 0) { np.id = roster[idx].id; np.dexId = roster[idx].dexId; roster[idx] = np; }
+          else roster.push(np);
+        });
+      }
+      persist(); render(); closeImportModal();
+      showToast(`${incoming.length}마리가 반영되었습니다!`);
+    }
+
+    // === 개별 수정 모달 ===
+    function openEditModal(id = null) {
+      document.getElementById('movePickerBox').classList.add('hidden');
+      document.getElementById('moveSearchInput').value = '';
+      currentMovePool = [];
+      const delBtn = document.getElementById('deleteBtn');
+      if (id) {
+        const p = roster.find(x => x.id === id);
+        if (!p) return;
+        document.getElementById('editModalTitle').textContent = `${p.name} 정보 수정`;
+        document.getElementById('f-id').value = p.id;
+        document.getElementById('f-dex').value = p.dexId || '';
+        document.getElementById('f-name').value = p.name;
+        document.getElementById('f-types').value = (p.types || []).join('/');
+        document.getElementById('f-tier').value = p.tier;
+        document.getElementById('f-entry').checked = p.inEntry;
+        document.getElementById('f-level').value = p.level;
+        document.getElementById('f-ovr').value = p.ovr;
+        document.getElementById('f-stars').value = p.stars;
+        document.getElementById('f-ev').value = p.ev;
+        document.getElementById('f-iv').value = p.iv;
+        document.getElementById('f-cond').value = p.cond;
+        document.getElementById('f-ability').value = p.ability;
+        document.getElementById('f-nature').value = p.nature;
+        document.getElementById('f-item').value = p.item;
+        document.getElementById('f-season').value = p.season;
+        document.getElementById('f-hp').value = p.stats.hp;
+        document.getElementById('f-atk').value = p.stats.atk;
+        document.getElementById('f-def').value = p.stats.def;
+        document.getElementById('f-spa').value = p.stats.spa;
+        document.getElementById('f-spd').value = p.stats.spd;
+        document.getElementById('f-spe').value = p.stats.spe;
+        document.getElementById('f-moves').value = (p.moves || []).join(', ');
+        document.getElementById('f-memo').value = p.memo || '';
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('editModalTitle').textContent = '새 포켓몬 추가';
+        document.getElementById('editForm').reset();
+        document.getElementById('f-id').value = '';
+        document.getElementById('f-cond').value = 100;
+        document.getElementById('f-stars').value = 3.5;
+        delBtn.classList.add('hidden');
+      }
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function closeEditModal() { document.getElementById('editModal').classList.add('hidden'); }
+
+    function savePokemon(e) {
+      e.preventDefault();
+      const id = document.getElementById('f-id').value;
+      const obj = {
+        id: id || ('p_' + Date.now()),
+        dexId: Number(document.getElementById('f-dex').value) || null,
+        name: document.getElementById('f-name').value.trim(),
+        types: document.getElementById('f-types').value.split('/').map(s => s.trim()).filter(Boolean),
+        tier: Number(document.getElementById('f-tier').value),
+        inEntry: document.getElementById('f-entry').checked,
+        level: Number(document.getElementById('f-level').value) || 1,
+        ovr: Number(document.getElementById('f-ovr').value) || 0,
+        stars: Number(document.getElementById('f-stars').value) || 3,
+        ev: Number(document.getElementById('f-ev').value) || 0,
+        iv: Number(document.getElementById('f-iv').value) || 0,
+        cond: Number(document.getElementById('f-cond').value) || 100,
+        ability: document.getElementById('f-ability').value.trim(),
+        nature: document.getElementById('f-nature').value.trim(),
+        item: document.getElementById('f-item').value.trim() || '없음',
+        season: document.getElementById('f-season').value.trim() || '1시즌(성장기)',
+        stats: {
+          hp: Number(document.getElementById('f-hp').value) || 0,
+          atk: Number(document.getElementById('f-atk').value) || 0,
+          def: Number(document.getElementById('f-def').value) || 0,
+          spa: Number(document.getElementById('f-spa').value) || 0,
+          spd: Number(document.getElementById('f-spd').value) || 0,
+          spe: Number(document.getElementById('f-spe').value) || 0,
+        },
+        moves: document.getElementById('f-moves').value.split(',').map(s => s.trim()).filter(Boolean),
+        memo: document.getElementById('f-memo').value.trim(),
+      };
+      if (id) {
+        const idx = roster.findIndex(x => x.id === id);
+        if (idx >= 0) roster[idx] = obj;
+      } else roster.push(obj);
+      persist(); render(); closeEditModal();
+      showToast('저장되었습니다.');
+    }
+
+    function deletePokemon() {
+      const id = document.getElementById('f-id').value;
+      roster = roster.filter(x => x.id !== id);
+      persist(); render(); closeEditModal();
+      showToast('삭제되었습니다.');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(roster, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'poke-roster-backup.json'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          roster = JSON.parse(reader.result);
+          persist(); render();
+          showToast('백업 파일을 복원했습니다!');
+        } catch { showToast('올바른 백업 파일이 아닙니다.'); }
+      };
+      reader.readAsText(file);
+    }
+
+    setTab('all');
+  </script>
+</body>
+</html>
