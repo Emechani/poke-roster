@@ -750,12 +750,14 @@
       `;
     }
 
-    function renderSection(title, list, maxCount, badgeClass, compact) {
-      const gridCols = compact
-        ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
-        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
+    function renderSection(title, list, maxCount, badgeClass, compact, isVertical = false) {
+      const gridCols = isVertical
+        ? 'grid-cols-1'
+        : (compact
+          ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
+          : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4');
       return `
-        <section>
+        <section class="${isVertical ? 'max-w-3xl mx-auto' : ''}">
           <div class="flex items-center gap-2 mb-2.5">
             <h2 class="text-sm font-black text-white">${title}</h2>
             <span class="text-xs font-bold px-2 py-0.5 rounded-full ${badgeClass}">${list.length} / ${maxCount}</span>
@@ -783,9 +785,9 @@
       const main = document.getElementById('mainContent');
       let html = '';
       if (currentTab === 'all') {
-        html += renderSection('⭐ 엔트리 (선발)', entryList, 6, 'bg-amber-500/20 text-amber-300', compact);
-        html += renderSection('🔥 1군 로스터', tier1List, 10, 'bg-indigo-500/20 text-indigo-300', compact);
-        html += renderSection('🌱 2군 로스터', tier2List, 20, 'bg-slate-700 text-slate-300', compact);
+        html += renderSection('⭐ 엔트리 (선발)', entryList, 6, 'bg-amber-500/20 text-amber-300', compact, true);
+        html += renderSection('🔥 1군 로스터', tier1List, 10, 'bg-indigo-500/20 text-indigo-300', compact, true);
+        html += renderSection('🌱 2군 로스터', tier2List, 20, 'bg-slate-700 text-slate-300', compact, true);
       } else if (currentTab === 'entry') {
         html += renderSection('⭐ 엔트리 (선발)', entryList, 6, 'bg-amber-500/20 text-amber-300', false);
       } else if (currentTab === 'tier1') {
