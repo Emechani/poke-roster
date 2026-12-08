@@ -685,10 +685,10 @@
       // 전체 한눈에 보기 전용: 포켓 매니저 스타일 가로형 1줄 카드 (엔트리 6마리 한 화면 표시)
       if (isRow) {
         return `
-          <div onclick="openEditModal('${p.id}')" class="card-bg border ${p.inEntry ? 'border-amber-500/60 shadow-md shadow-amber-500/5' : 'border-slate-700/80'} rounded-xl px-4 py-2.5 cursor-pointer hover:border-indigo-400 transition flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-5">
+          <div onclick="openEditModal('${p.id}')" class="card-bg border ${p.inEntry ? 'border-amber-500/60 shadow-md shadow-amber-500/5' : 'border-slate-700/80'} rounded-xl px-4 py-1.5 cursor-pointer hover:border-indigo-400 transition flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-4">
             
             <!-- 1. 이름 / 타입 / 숙련 / OVR -->
-            <div class="lg:w-48 shrink-0 flex lg:flex-col justify-between gap-1.5">
+            <div class="lg:w-48 shrink-0 flex lg:flex-col justify-between gap-0.5">
               <div class="flex items-center flex-wrap gap-1.5">
                 <span class="font-black text-lg text-white leading-tight">${p.name}</span>
                 ${typeBadges}
@@ -700,8 +700,8 @@
               </div>
             </div>
 
-            <!-- 2. 스탯 2x3 그리드 (인게임 배열) -->
-            <div class="lg:w-64 shrink-0 grid grid-cols-3 gap-x-3 gap-y-1 bg-[#0b1120]/80 border border-slate-800 rounded-lg px-3 py-1.5 text-sm">
+            <!-- 2. 스탯 2x3 그리드 -->
+            <div class="lg:w-64 shrink-0 grid grid-cols-3 gap-x-3 gap-y-0.5 bg-[#0b1120]/80 border border-slate-800 rounded-lg px-3 py-1 text-sm">
               <div class="flex justify-between"><span class="text-slate-400 text-xs self-center">HP</span><strong class="text-white">${p.stats.hp}</strong></div>
               <div class="flex justify-between"><span class="text-slate-400 text-xs self-center">공격</span><strong class="text-white">${p.stats.atk}</strong></div>
               <div class="flex justify-between"><span class="text-slate-400 text-xs self-center">방어</span><strong class="text-white">${p.stats.def}</strong></div>
@@ -710,19 +710,19 @@
               <div class="flex justify-between"><span class="text-slate-400 text-xs self-center">스피드</span><strong class="text-white">${p.stats.spe}</strong></div>
             </div>
 
-            <!-- 3. 특성 · 성격 + 기술 4개 가로 1줄 -->
-            <div class="flex-1 min-w-0 space-y-1.5">
-              <div class="text-sm text-slate-300 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+            <!-- 3. 특성 · 성격 + 기술 4개 -->
+            <div class="flex-1 min-w-0 space-y-1">
+              <div class="text-sm text-slate-300 flex flex-wrap items-center gap-x-3 gap-y-0.5 leading-tight">
                 <span><span class="text-slate-500">특성</span> <strong class="text-white">${p.ability}</strong></span>
                 <span><span class="text-slate-500">성격</span> <strong class="${isUnsetNature ? 'text-rose-400 underline' : 'text-indigo-300'}">${p.nature}</strong></span>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                ${(p.moves || []).map(m => `<span class="bg-slate-800/90 border border-slate-700 text-xs sm:text-sm font-semibold px-2 py-1 rounded-lg text-center text-slate-100 truncate">${m}</span>`).join('')}
+                ${(p.moves || []).map(m => `<span class="bg-slate-800/90 border border-slate-700 text-xs sm:text-sm font-semibold px-2 py-0.5 rounded-lg text-center text-slate-100 truncate">${m}</span>`).join('')}
               </div>
             </div>
 
             <!-- 4. 도구 / 노력·개체 / 컨디션 / 메모 -->
-            <div class="lg:w-72 shrink-0 flex flex-col justify-center gap-1 lg:border-l lg:border-slate-800 lg:pl-4 text-xs sm:text-sm">
+            <div class="lg:w-72 shrink-0 flex flex-col justify-center gap-0.5 lg:border-l lg:border-slate-800 lg:pl-4 text-xs sm:text-sm leading-tight">
               <div class="flex items-center justify-between gap-2">
                 <span class="bg-slate-800/80 border border-slate-700 px-2 py-0.5 rounded text-slate-200 font-semibold truncate">도구: ${p.item || '없음'}</span>
                 <span class="font-bold ${condColor} shrink-0">컨디션 ${p.cond}</span>
@@ -737,7 +737,7 @@
           </div>
         `;
       }
-
+      
       if (compact) {
         return `
           <div onclick="openEditModal('${p.id}')" class="card-bg border ${p.inEntry ? 'border-amber-500/60' : 'border-slate-700/80'} rounded-xl p-2.5 cursor-pointer hover:border-indigo-400 transition">
@@ -808,7 +808,7 @@
 
     function renderSection(title, list, maxCount, badgeClass, compact, isRow = false) {
       const gridCols = isRow
-        ? 'grid-cols-1 gap-2'
+        ? 'grid-cols-1 gap-1.5'
         : (compact
           ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5'
           : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5');
