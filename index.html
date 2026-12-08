@@ -49,26 +49,26 @@
 
       <!-- 액션 버튼들 -->
       <div class="hide-on-shot flex flex-wrap items-center gap-2">
-        <label class="bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer transition shadow">
+        <label class="bg-violet-600 hover:bg-violet-500 text-white text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg cursor-pointer transition shadow">
           🎮 게임 세이브 불러오기 (.json)
           <input type="file" accept=".json" onchange="importPokeManagerSave(event)" class="hidden" />
         </label>
-        <button onclick="openImportModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition shadow">
+        <button onclick="openImportModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg transition shadow">
           📥 텍스트 일괄 등록
         </button>
-        <button onclick="openEditModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+        <button onclick="openEditModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg transition">
           + 포켓몬 추가
         </button>
-        <button onclick="copyForAI()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+        <button onclick="copyForAI()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg transition">
           📋 AI용 복사
         </button>
-        <button onclick="toggleScreenshotMode()" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-bold px-3 py-1.5 rounded-lg transition">
+        <button onclick="toggleScreenshotMode()" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg transition">
           📷 스크린샷 모드
         </button>
-        <button onclick="exportJSON()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
+        <button onclick="exportJSON()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs sm:text-sm font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
           💾 백업
         </button>
-        <label class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 cursor-pointer transition">
+        <label class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs sm:text-sm font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 cursor-pointer transition">
           📂 복원
           <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
         </label>
@@ -77,14 +77,14 @@
 
     <!-- 탭 및 보기 옵션 -->
     <div class="hide-on-shot max-w-[1600px] mx-auto px-4 pb-2.5 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-1.5 text-xs font-bold">
+      <div class="flex items-center gap-1.5 text-xs sm:text-sm font-bold">
         <button onclick="setTab('all')" id="tab-all" class="px-3 py-1.5 rounded-lg transition">전체 한눈에 보기</button>
         <button onclick="setTab('entry')" id="tab-entry" class="px-3 py-1.5 rounded-lg transition">엔트리 전용 (6)</button>
         <button onclick="setTab('tier1')" id="tab-tier1" class="px-3 py-1.5 rounded-lg transition">1군 (10)</button>
         <button onclick="setTab('tier2')" id="tab-tier2" class="px-3 py-1.5 rounded-lg transition">2군 (20)</button>
       </div>
-      <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
-        <input type="checkbox" id="compactToggle" onchange="render()" class="rounded bg-slate-800 border-slate-600 text-indigo-500 focus:ring-0" />
+      <label class="flex items-center gap-2 text-sm font-semibold text-slate-200 bg-slate-800/70 hover:bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg cursor-pointer select-none transition">
+        <input type="checkbox" id="compactToggle" onchange="render()" class="w-4 h-4 rounded bg-slate-900 border-slate-600 accent-indigo-500 focus:ring-0" />
         <span>초압축 카드 (한 화면 캡처용)</span>
       </label>
     </div>
@@ -96,30 +96,37 @@
   <!-- 텍스트 일괄 등록 모달 -->
   <div id="importModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-[#111a2e] border border-slate-700 rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
-        <h2 class="font-bold text-base text-white">📥 텍스트 일괄 등록 / 업데이트</h2>
-        <button onclick="closeImportModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="font-bold text-lg text-white">📥 텍스트 일괄 등록 / 업데이트</h2>
+        <button onclick="closeImportModal()" class="text-slate-400 hover:text-white text-xl px-2">✕</button>
       </div>
-      <div class="p-5 space-y-3">
-        <p class="text-xs text-slate-400 leading-relaxed">
-          <code class="text-emerald-400">### 엔트리</code>, <code class="text-emerald-400">### 1군 로스터</code>, <code class="text-emerald-400">### 2군 로스터</code> 형식의 텍스트를 그대로 붙여넣으세요.
+      <div class="p-5 space-y-4">
+        <p class="text-sm text-slate-300 leading-relaxed">
+          <code class="text-emerald-400 font-bold">### 엔트리</code>, <code class="text-emerald-400 font-bold">### 1군 로스터</code>, <code class="text-emerald-400 font-bold">### 2군 로스터</code> 형식의 텍스트를 그대로 붙여넣으세요.
         </p>
-        <textarea id="importTextarea" rows="12" placeholder="여기에 로스터 텍스트를 붙여넣으세요..." class="w-full bg-[#0b1120] border border-slate-700 rounded-xl p-3 text-xs text-slate-200 font-mono focus:outline-none focus:border-emerald-500"></textarea>
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div class="flex items-center gap-4 text-xs text-slate-300">
-            <label class="flex items-center gap-1.5 cursor-pointer">
-              <input type="radio" name="importMode" value="merge" checked class="text-emerald-500" />
-              <span>추가 / 같은 이름 업데이트</span>
-            </label>
-            <label class="flex items-center gap-1.5 cursor-pointer">
-              <input type="radio" name="importMode" value="replace" class="text-rose-500" />
-              <span>기존 목록 전체 덮어쓰기</span>
-            </label>
-          </div>
-          <div class="flex items-center gap-2">
-            <button onclick="closeImportModal()" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300">취소</button>
-            <button onclick="runTextImport()" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">등록하기</button>
-          </div>
+        <textarea id="importTextarea" rows="11" placeholder="여기에 로스터 텍스트를 붙여넣으세요..." class="w-full bg-[#0b1120] border border-slate-700 rounded-xl p-3.5 text-sm text-slate-200 font-mono focus:outline-none focus:border-emerald-500"></textarea>
+        
+        <!-- 등록 방식 선택 (크고 명확하게 개선) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="flex items-center gap-3 p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-950/30 hover:bg-emerald-950/50 cursor-pointer transition">
+            <input type="radio" name="importMode" value="merge" checked class="w-5 h-5 accent-emerald-500 shrink-0" />
+            <div>
+              <div class="text-sm font-bold text-emerald-300">추가 / 같은 이름 업데이트</div>
+              <div class="text-xs text-slate-400">기존 목록을 유지하며 같은 이름만 갱신</div>
+            </div>
+          </label>
+          <label class="flex items-center gap-3 p-3.5 rounded-xl border border-rose-500/40 bg-rose-950/30 hover:bg-rose-950/50 cursor-pointer transition">
+            <input type="radio" name="importMode" value="replace" class="w-5 h-5 accent-rose-500 shrink-0" />
+            <div>
+              <div class="text-sm font-bold text-rose-300">기존 목록 전체 덮어쓰기</div>
+              <div class="text-xs text-slate-400">진화 등으로 이름이 바뀌었을 때 추천</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button onclick="closeImportModal()" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">취소</button>
+          <button onclick="runTextImport()" class="px-6 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg transition">등록하기</button>
         </div>
       </div>
     </div>
@@ -128,101 +135,104 @@
   <!-- 포켓몬 개별 추가/수정 모달 -->
   <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-[#111a2e] border border-slate-700 rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden my-8">
-      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
-        <h2 id="editModalTitle" class="font-bold text-base text-white">포켓몬 정보 수정</h2>
-        <button onclick="closeEditModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 id="editModalTitle" class="font-bold text-lg text-white">포켓몬 정보 수정</h2>
+        <button onclick="closeEditModal()" class="text-slate-400 hover:text-white text-xl px-2">✕</button>
       </div>
-      <form id="editForm" onsubmit="savePokemon(event)" class="p-5 space-y-3 text-xs max-h-[82vh] overflow-y-auto">
+      <form id="editForm" onsubmit="savePokemon(event)" class="p-5 space-y-4 text-sm max-h-[82vh] overflow-y-auto">
         <input type="hidden" id="f-id" />
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
-            <label class="block text-slate-400 mb-1">이름 *</label>
-            <input id="f-name" required class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+            <label class="block text-slate-300 font-semibold mb-1">이름 *</label>
+            <input id="f-name" required class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-3 py-2 text-white" />
           </div>
           <div>
-            <label class="block text-slate-400 mb-1">도감번호 (API용)</label>
-            <input type="number" id="f-dex" placeholder="예: 94" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+            <label class="block text-slate-300 font-semibold mb-1">도감번호 (API용)</label>
+            <input type="number" id="f-dex" placeholder="예: 94" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-3 py-2 text-white" />
           </div>
           <div>
-            <label class="block text-slate-400 mb-1">타입 (예: 고스트/독)</label>
-            <input id="f-types" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+            <label class="block text-slate-300 font-semibold mb-1">타입 (예: 고스트/독)</label>
+            <input id="f-types" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-3 py-2 text-white" />
           </div>
           <div>
-            <label class="block text-slate-400 mb-1">소속</label>
-            <select id="f-tier" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+            <label class="block text-slate-300 font-semibold mb-1">소속</label>
+            <select id="f-tier" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-3 py-2 text-white">
               <option value="1">1군</option>
               <option value="2">2군</option>
             </select>
           </div>
-          <div class="flex items-end pb-1.5">
-            <label class="flex items-center gap-2 cursor-pointer text-amber-300 font-bold">
-              <input type="checkbox" id="f-entry" class="rounded bg-slate-800 border-slate-600" />
-              <span>엔트리 등록</span>
-            </label>
-          </div>
         </div>
+
+        <!-- 엔트리 등록 강조 박스 (크고 눈에 띄게 개선) -->
+        <label class="flex items-center gap-3 p-3.5 rounded-xl border border-amber-500/50 bg-amber-500/10 hover:bg-amber-500/20 cursor-pointer transition">
+          <input type="checkbox" id="f-entry" class="w-5 h-5 rounded accent-amber-500 shrink-0" />
+          <div>
+            <span class="text-base font-extrabold text-amber-300">⭐ 엔트리 (선발 6마리) 등록</span>
+            <p class="text-xs text-amber-200/70">체크하면 상단 엔트리 구역에 표시됩니다.</p>
+          </div>
+        </label>
 
         <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-          <div><label class="block text-slate-400 mb-1">숙련</label><input type="number" id="f-level" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
-          <div><label class="block text-slate-400 mb-1">OVR</label><input type="number" id="f-ovr" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
-          <div><label class="block text-slate-400 mb-1">별점 (★)</label><input type="number" step="0.5" id="f-stars" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
-          <div><label class="block text-slate-400 mb-1">노력치</label><input type="number" id="f-ev" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
-          <div><label class="block text-slate-400 mb-1">개체값</label><input type="number" id="f-iv" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
-          <div><label class="block text-slate-400 mb-1">컨디션</label><input type="number" id="f-cond" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white" /></div>
+          <div><label class="block text-slate-400 text-xs font-semibold mb-1">숙련</label><input type="number" id="f-level" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-2 text-white" /></div>
+          <div><label class="block text-slate-400 text-xs font-semibold mb-1">OVR</label><input type="number" id="f-ovr" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-2 text-white" /></div>
+          <div><label class="block text-slate-400 text-xs font-semibold mb-1">별점 (★)</label><input type="number" step="0.5" id="f-stars" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-2 text-white" /></div>
+          <div><label class="block text-slate-400 text-xs font-semibold mb-1">노력치</label><input type="number" id="f-ev" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-2 text-white" /></div>
+          <div><label class="block text-slate-400 text-xs font-semibold mb-1">개체값</label><input type="number" id="f-iv" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-2 text-white" /></div>
+          <div><label class="block text-slate-400 text-xs font-semibold mb-1">컨디션</label><input type="number" id="f-cond" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-2 text-white" /></div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div><label class="block text-slate-400 mb-1">특성 (수동 입력 시 보존됨)</label><input id="f-ability" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" /></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div><label class="block text-slate-300 text-xs font-semibold mb-1">특성 (수동 입력 시 보존됨)</label><input id="f-ability" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
           <div>
-            <label class="block text-slate-400 mb-1">성격 (수동 입력 시 보존됨)</label>
-            <input id="f-nature" list="natureOptions" placeholder="조심 (특공↑ 공격↓)" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+            <label class="block text-slate-300 text-xs font-semibold mb-1">성격 (수동 입력 시 보존됨)</label>
+            <input id="f-nature" list="natureOptions" placeholder="조심 (특공↑ 공격↓)" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-3 py-2 text-white" />
             <datalist id="natureOptions"></datalist>
           </div>
-          <div><label class="block text-slate-400 mb-1">지닌 물건</label><input id="f-item" placeholder="없음" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" /></div>
-          <div><label class="block text-slate-400 mb-1">시즌/단계</label><input id="f-season" placeholder="1시즌" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" /></div>
+          <div><label class="block text-slate-300 text-xs font-semibold mb-1">지닌 물건</label><input id="f-item" placeholder="없음" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
+          <div><label class="block text-slate-300 text-xs font-semibold mb-1">시즌/단계</label><input id="f-season" placeholder="1시즌" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
         </div>
 
         <div>
-          <label class="block text-slate-400 mb-1">스탯 (HP / 공격 / 방어 / 특공 / 특방 / 스피드)</label>
+          <label class="block text-slate-300 text-xs font-semibold mb-1">스탯 (HP / 공격 / 방어 / 특공 / 특방 / 스피드)</label>
           <div class="grid grid-cols-6 gap-2">
-            <input type="number" id="f-hp" placeholder="H" class="bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white text-center" />
-            <input type="number" id="f-atk" placeholder="A" class="bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white text-center" />
-            <input type="number" id="f-def" placeholder="B" class="bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white text-center" />
-            <input type="number" id="f-spa" placeholder="C" class="bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white text-center" />
-            <input type="number" id="f-spd" placeholder="D" class="bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white text-center" />
-            <input type="number" id="f-spe" placeholder="S" class="bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-1.5 text-white text-center" />
+            <input type="number" id="f-hp" placeholder="H" class="bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-2 text-white text-center" />
+            <input type="number" id="f-atk" placeholder="A" class="bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-2 text-white text-center" />
+            <input type="number" id="f-def" placeholder="B" class="bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-2 text-white text-center" />
+            <input type="number" id="f-spa" placeholder="C" class="bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-2 text-white text-center" />
+            <input type="number" id="f-spd" placeholder="D" class="bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-2 text-white text-center" />
+            <input type="number" id="f-spe" placeholder="S" class="bg-[#0b1120] border border-slate-700 rounded-lg px-2 py-2 text-white text-center" />
           </div>
         </div>
 
         <!-- 기술 입력 + PokéAPI 기술 검색 패널 -->
-        <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-3 space-y-2">
+        <div class="bg-[#0b1120] border border-slate-800 rounded-xl p-3.5 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <label class="text-slate-300 font-bold">기술 4개 (쉼표 구분 또는 아래에서 클릭 선택)</label>
-            <button type="button" onclick="loadPokeAPIMoves()" class="bg-sky-600 hover:bg-sky-500 text-white font-bold px-2.5 py-1 rounded-lg transition">
+            <label class="text-slate-200 font-bold">기술 4개 (쉼표 구분 또는 아래에서 클릭 선택)</label>
+            <button type="button" onclick="loadPokeAPIMoves()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg transition">
               🔍 PokéAPI 기술풀 불러오기 (SV 기준)
             </button>
           </div>
-          <input id="f-moves" placeholder="파도타기, 냉동빔, 방어, 해수스파우팅" class="w-full bg-[#131c31] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+          <input id="f-moves" placeholder="파도타기, 냉동빔, 방어, 해수스파우팅" class="w-full bg-[#131c31] border border-slate-700 rounded-lg px-3 py-2 text-white" />
           
           <div id="movePickerBox" class="hidden space-y-2 pt-1">
             <div class="flex items-center gap-2">
-              <input id="moveSearchInput" oninput="filterMovePool()" placeholder="기술명 검색 (한글 또는 영문)..." class="flex-1 bg-[#131c31] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
-              <span id="movePoolStatus" class="text-[11px] text-sky-400 shrink-0"></span>
+              <input id="moveSearchInput" oninput="filterMovePool()" placeholder="기술명 검색 (한글 또는 영문)..." class="flex-1 bg-[#131c31] border border-slate-700 rounded-lg px-3 py-2 text-white text-sm" />
+              <span id="movePoolStatus" class="text-xs text-sky-400 shrink-0"></span>
             </div>
-            <div id="movePoolList" class="max-h-36 overflow-y-auto flex flex-wrap gap-1.5 p-1"></div>
+            <div id="movePoolList" class="max-h-40 overflow-y-auto flex flex-wrap gap-1.5 p-1"></div>
           </div>
         </div>
 
         <div>
-          <label class="block text-slate-400 mb-1">메모</label>
-          <input id="f-memo" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+          <label class="block text-slate-300 text-xs font-semibold mb-1">메모</label>
+          <input id="f-memo" class="w-full bg-[#0b1120] border border-slate-700 rounded-lg px-3 py-2 text-white" />
         </div>
 
         <div class="flex items-center justify-between pt-2">
-          <button type="button" id="deleteBtn" onclick="deletePokemon()" class="hidden px-3 py-2 rounded-lg font-bold bg-rose-900/60 hover:bg-rose-700 text-rose-200">삭제</button>
-          <div class="flex items-center gap-2 ml-auto">
-            <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-lg font-bold bg-slate-800 hover:bg-slate-700 text-slate-300">취소</button>
-            <button type="submit" class="px-4 py-2 rounded-lg font-bold bg-indigo-600 hover:bg-indigo-500 text-white">저장</button>
+          <button type="button" id="deleteBtn" onclick="deletePokemon()" class="hidden px-4 py-2.5 rounded-xl font-bold bg-rose-900/70 hover:bg-rose-700 text-rose-100 transition">삭제</button>
+          <div class="flex items-center gap-2.5 ml-auto">
+            <button type="button" onclick="closeEditModal()" class="px-5 py-2.5 rounded-xl font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">취소</button>
+            <button type="submit" class="px-6 py-2.5 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg transition">저장</button>
           </div>
         </div>
       </form>
@@ -230,7 +240,7 @@
   </div>
 
   <!-- 토스트 알림 -->
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl"></div>
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white text-sm font-bold px-5 py-3 rounded-full shadow-xl"></div>
 
   <script>
     const STORAGE_KEY = 'poke_roster_v5';
@@ -319,7 +329,6 @@
       '악': 'bg-zinc-700 text-white', '강철': 'bg-slate-400 text-slate-950', '페어리': 'bg-pink-300 text-slate-950'
     };
 
-    // 기본 로스터 (팬텀 의젓, 탕구리 피뢰침, 이상해씨 건방 사전 반영)
     const DEFAULT_ROSTER = [
       {
         id: 'pm_1460', dexId: 8, name: '어니부기', types: ['물'], tier: 1, inEntry: true,
@@ -624,7 +633,7 @@
         const selected = currentMoves.includes(label);
         return `
           <button type="button" onclick="toggleMoveChoice('${label.replace(/'/g, "\\'")}')"
-            class="px-2 py-1 rounded text-[11px] font-medium border transition ${
+            class="px-2.5 py-1.5 rounded-lg text-xs font-medium border transition ${
               selected
                 ? 'bg-emerald-600 border-emerald-400 text-white font-bold'
                 : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
